@@ -1,0 +1,26 @@
+# Operating System
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+secrets/
+credentials/
+
+# Temporary files
+*.tmp
+*.bak
