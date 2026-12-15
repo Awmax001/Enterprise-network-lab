@@ -1,5 +1,3 @@
-
-
 \# Network Test Results
 
 
@@ -101,6 +99,156 @@ Physical LAN connectivity verification is complete.
 WAN connectivity and Layer 3 communication will be
 
 validated in subsequent implementation stages.
+
+
+
+
+
+\## Day 3 - VLAN, Trunk and Switch Security Verification
+
+
+
+\### Objective
+
+
+
+Verify VLAN segmentation, access port assignments,
+
+802.1Q trunk configuration, management interfaces,
+
+and basic switch port security at both office locations.
+
+
+
+\### Test Results
+
+
+
+| Test ID | Device | Verification | Actual Result | Status |
+
+|---|---|---|---|---|
+
+| D03-01 | HQ-SW1 | VLAN assignment | VLANs 10, 20, 99, 999 correctly assigned | PASS |
+
+| D03-02 | BR-SW1 | VLAN assignment | VLANs 10, 20, 99, 999 correctly assigned | PASS |
+
+| D03-03 | HQ-SW1 | Trunk configuration | Gi0/1 trunking, native VLAN 999 | PASS |
+
+| D03-04 | BR-SW1 | Trunk configuration | Gi0/1 trunking, native VLAN 999 | PASS |
+
+| D03-05 | HQ-SW1 | Switch port status | Active ports connected, unallocated ports disabled | PASS |
+
+| D03-06 | BR-SW1 | Switch port status | Active ports connected, unallocated ports disabled | PASS |
+
+| D03-07 | HQ-SW1 | Management SVI | 10.10.99.2, up/up | PASS |
+
+| D03-08 | BR-SW1 | Management SVI | 10.20.99.2, up/up | PASS |
+
+| D03-09 | HQ-SW1 | Port security status | Enabled, Secure-up, Restrict, maximum 1 MAC | PASS |
+
+| D03-10 | BR-SW1 | Port security status | Enabled, Secure-up, Restrict, maximum 1 MAC | PASS |
+
+
+
+\### Evidence
+
+
+
+\#### Headquarters
+
+
+
+\- \[VLAN Verification](evidence/day03-hq-vlan.png)
+
+\- \[Trunk Verification](evidence/day03-hq-trunk.png)
+
+\- \[Switch Port Status](evidence/day03-hq-switch-ports.png)
+
+\- \[Management SVI](evidence/day03-hq-management-ip.png)
+
+\- \[Port Security](evidence/day03-hq-port-security.png)
+
+
+
+\#### Branch Office
+
+
+
+\- \[VLAN Verification](evidence/day03-br-vlan.png)
+
+\- \[Trunk Verification](evidence/day03-br-trunk.png)
+
+\- \[Switch Port Status](evidence/day03-br-switch-ports.png)
+
+\- \[Management SVI](evidence/day03-br-management-ip.png)
+
+\- \[Port Security](evidence/day03-br-port-security.png)
+
+
+
+\### Observations
+
+
+
+\- All planned VLANs are active on both switches.
+
+\- Access port assignments match the network design.
+
+\- Both uplink interfaces operate in 802.1Q trunk mode.
+
+\- Native VLAN 999 is configured on both switch trunks.
+
+\- Allowed VLANs are restricted to 10, 20, 99, and 999.
+
+\- Unallocated interfaces are administratively disabled.
+
+\- Management SVIs are operational at both locations.
+
+\- Port security is enabled on FastEthernet0/1.
+
+\- No security violations have been recorded.
+
+\- No secure MAC addresses have been learned yet.
+
+
+
+\### Test Summary
+
+
+
+\- Total tests: 10
+
+\- Passed: 10
+
+\- Failed: 0
+
+\- Pass rate: 100%
+
+
+
+\### Pending Validation
+
+
+
+\- PortFast and BPDU Guard verification.
+
+\- Sticky MAC address learning.
+
+\- Unauthorized MAC address violation testing.
+
+\- Management IP reachability.
+
+\- Inter-VLAN routing.
+
+\- End-to-end connectivity.
+
+
+
+The switch-side configuration verification is complete.
+
+Functional connectivity and security enforcement will
+
+be validated in subsequent implementation stages.
 
 
 

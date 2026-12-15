@@ -1,0 +1,10 @@
+enable
+configure terminal
+
+! Basic Device Configuration
+hostname ISP-R1
+no ip domain-lookup
+banner motd #Authorized Access Only#
+
+end
+write memory

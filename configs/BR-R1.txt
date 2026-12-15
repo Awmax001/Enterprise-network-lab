@@ -1,0 +1,16 @@
+enable
+configure terminal
+
+! Basic Device Configuration
+hostname BR-R1
+no ip domain-lookup
+banner motd #Authorized Access Only#
+
+! LAN Uplink Interface
+interface GigabitEthernet0/0
+ description TRUNK-TO-BR-SW1
+ no shutdown
+exit
+
+end
+write memory
