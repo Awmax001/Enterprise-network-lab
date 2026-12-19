@@ -252,3 +252,153 @@ be validated in subsequent implementation stages.
 
 
 
+\## Day 4 - Inter-VLAN Routing Verification
+
+
+
+\### Objective
+
+
+
+Verify Router-on-a-Stick configuration, IPv4 addressing,
+
+default gateway connectivity, inter-VLAN communication,
+
+management access, and ARP/ICMP packet behavior.
+
+
+
+\### Test Results
+
+
+
+| Test ID | Device | Verification | Actual Result | Status |
+
+|---|---|---|---|---|
+
+| D04-01 | HQ-R1 | Router subinterfaces | All configured subinterfaces up/up | PASS |
+
+| D04-02 | BR-R1 | Router subinterfaces | All configured subinterfaces up/up | PASS |
+
+| D04-03 | HQ-R1 | Routing table | Three connected VLAN networks | PASS |
+
+| D04-04 | BR-R1 | Routing table | Three connected VLAN networks | PASS |
+
+| D04-05 | HQ-Staff | Default gateway | 0% packet loss | PASS |
+
+| D04-06 | HQ-Guest | Default gateway | 0% packet loss | PASS |
+
+| D04-07 | HQ-Admin | Default gateway | 0% packet loss | PASS |
+
+| D04-08 | BR-Staff | Default gateway | 0% packet loss | PASS |
+
+| D04-09 | BR-Guest | Default gateway | 0% packet loss | PASS |
+
+| D04-10 | BR-Admin | Default gateway | 0% packet loss | PASS |
+
+| D04-11 | HQ-Staff | Inter-VLAN routing | Ping and traceroute successful | PASS |
+
+| D04-12 | BR-Staff | Inter-VLAN routing | Ping and traceroute successful | PASS |
+
+| D04-13 | HQ-Admin | Management SVI | Initial 25% packet loss | RETEST |
+
+| D04-14 | BR-Admin | Management SVI | Initial 25% packet loss | RETEST |
+
+| D04-15 | HQ-Staff | ARP analysis | Gateway MAC resolution verified | PASS |
+
+| D04-16 | HQ-R1 | ICMP analysis | Layer 2 header changes verified | PASS |
+
+| D04-17 | HQ Network | Packet simulation | ICMP communication successful | PASS |
+
+
+
+\### Evidence
+
+
+
+\- \[HQ Router Interfaces](evidence/day04-hq-router-interfaces.png)
+
+\- \[Branch Router Interfaces](evidence/day04-br-router-interfaces.png)
+
+\- \[HQ Routing Table](evidence/day04-hq-routing-table.png)
+
+\- \[Branch Routing Table](evidence/day04-br-routing-table.png)
+
+\- \[HQ Staff Gateway](evidence/day04-hq-staff-gateway.png)
+
+\- \[HQ Guest Gateway](evidence/day04-hq-guest-gateway.png)
+
+\- \[HQ Admin Gateway](evidence/day04-hq-admin-gateway.png)
+
+\- \[Branch Staff Gateway](evidence/day04-br-staff-gateway.png)
+
+\- \[Branch Guest Gateway](evidence/day04-br-guest-gateway.png)
+
+\- \[Branch Admin Gateway](evidence/day04-br-admin-gateway.png)
+
+\- \[HQ Inter-VLAN Routing](evidence/day04-hq-intervlan.png)
+
+\- \[Branch Inter-VLAN Routing](evidence/day04-br-intervlan.png)
+
+\- \[HQ Management SVI](evidence/day04-hq-management-ping.png)
+
+\- \[Branch Management SVI](evidence/day04-br-management-ping.png)
+
+\- \[ARP Analysis](evidence/day04-arp-analysis.png)
+
+\- \[ICMP Analysis](evidence/day04-icmp-analysis.png)
+
+\- \[Packet Simulation](evidence/day04-simulation.png)
+
+
+
+\### Observations
+
+
+
+\- All six PCs use the correct /24 subnet mask.
+
+\- All default gateways are reachable.
+
+\- Inter-VLAN routing operates successfully at both sites.
+
+\- Traceroute confirms traffic forwarding through the routers.
+
+\- ARP resolves the default gateway MAC address.
+
+\- The router rewrites Layer 2 headers during forwarding.
+
+\- Initial management SVI tests experienced one timeout.
+
+\- Inter-site connectivity is outside the scope of Day 4.
+
+
+
+\### Troubleshooting
+
+
+
+An incorrect subnet mask was identified on all six PCs.
+
+
+
+The issue was corrected and connectivity was retested.
+
+
+
+See \[INC-001](../troubleshooting/INC-001-incorrect-subnet-mask.md).
+
+
+
+\### Summary
+
+
+
+\- Total tests: 17
+
+\- Passed: 15
+
+\- Pending retest confirmation: 2
+
+
+

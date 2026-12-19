@@ -1,5 +1,3 @@
-
-
 \# Network Device Configurations
 
 
@@ -197,6 +195,82 @@ require further testing.
 
 
 Simulation Environment: Cisco Packet Tracer.
+
+
+
+\## Day 4 - Inter-VLAN Routing
+
+
+
+Router-on-a-Stick was implemented at both office locations
+
+using IEEE 802.1Q subinterfaces.
+
+
+
+\### Gateway Configuration
+
+
+
+| VLAN | Purpose | HQ Gateway | Branch Gateway |
+
+|---|---|---|---|
+
+| 10 | Staff | 10.10.10.1/24 | 10.20.10.1/24 |
+
+| 20 | Guest | 10.10.20.1/24 | 10.20.20.1/24 |
+
+| 99 | Management | 10.10.99.1/24 | 10.20.99.1/24 |
+
+| 999 | Native VLAN | No IP | No IP |
+
+
+
+\### Implemented Features
+
+
+
+\- Router-on-a-Stick architecture
+
+\- IEEE 802.1Q encapsulation
+
+\- VLAN-specific default gateways
+
+\- Native VLAN configuration
+
+\- Inter-VLAN communication
+
+\- Static IPv4 addressing
+
+
+
+\### Verification Commands
+
+
+
+\- show ip interface brief
+
+\- show ip route
+
+\- show running-config
+
+\- ping
+
+\- tracert
+
+
+
+\### Current Limitations
+
+
+
+\- DHCP has not been implemented.
+
+\- WAN connectivity has not been configured.
+
+\- OSPF routing has not been implemented.
+
+\- Inter-VLAN access control will be implemented later.
 
 
 

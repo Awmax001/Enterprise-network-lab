@@ -14,3 +14,36 @@ exit
 
 end
 write memory
+
+interface GigabitEthernet0/0
+ description TRUNK-TO-HQ-SW1
+ no ip address
+ no shutdown
+ exit
+
+interface GigabitEthernet0/0.10
+ description HQ-STAFF-GATEWAY
+ encapsulation dot1Q 10
+ ip address 10.10.10.1 255.255.255.0
+ exit
+
+interface GigabitEthernet0/0.20
+ description HQ-GUEST-GATEWAY
+ encapsulation dot1Q 20
+ ip address 10.10.20.1 255.255.255.0
+ exit
+
+interface GigabitEthernet0/0.99
+ description HQ-MANAGEMENT-GATEWAY
+ encapsulation dot1Q 99
+ ip address 10.10.99.1 255.255.255.0
+ exit
+
+interface GigabitEthernet0/0.999
+ description NATIVE-VLAN
+ encapsulation dot1Q 999 native
+ no ip address
+ exit
+
+end
+write memory
