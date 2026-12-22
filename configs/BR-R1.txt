@@ -56,3 +56,25 @@ exit
 
 end
 write memory
+
+! ========================================
+! Day 6 - Primary WAN Configuration
+! ========================================
+
+interface Serial0/0/0
+ description PRIMARY-WAN-TO-HQ-R1
+ ip address 10.255.0.2 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+
+! ========================================
+! Day 6 - Backup WAN Configuration
+! ========================================
+
+interface Serial0/0/1
+ description BACKUP-WAN-TO-HQ-R1
+ ip address 10.255.0.6 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit

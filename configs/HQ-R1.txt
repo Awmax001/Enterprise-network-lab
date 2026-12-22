@@ -56,3 +56,23 @@ exit
 
 end
 write memory
+
+! ========================================
+! Day 6 - Primary WAN Configuration
+! ========================================
+
+interface Serial0/0/0
+ description PRIMARY-WAN-TO-BR-R1
+ ip address 10.255.0.1 255.255.255.252
+ no shutdown
+exit
+
+! ========================================
+! Day 6 - Backup WAN Configuration
+! ========================================
+
+interface Serial0/0/1
+ description BACKUP-WAN-TO-BR-R1
+ ip address 10.255.0.5 255.255.255.252
+ no shutdown
+exit

@@ -402,3 +402,259 @@ See \[INC-001](../troubleshooting/INC-001-incorrect-subnet-mask.md).
 
 
 
+\## Day 5 - DHCP Implementation
+
+
+
+\### Objective
+
+
+
+Implement automatic IPv4 address allocation
+
+for staff and guest VLANs at both office locations.
+
+
+
+\### DHCP Test Results
+
+
+
+| Test ID | Device / Pool | Verification | Actual Result | Status |
+
+|---|---|---|---|---|
+
+| D05-01 | HQ-STAFF | DHCP binding | 10.10.10.100 | PASS |
+
+| D05-02 | HQ-GUEST | DHCP binding | 10.10.20.100 | PASS |
+
+| D05-03 | BR-STAFF | DHCP binding | 10.20.10.100 | PASS |
+
+| D05-04 | BR-GUEST | DHCP binding | 10.20.20.100 | PASS |
+
+| D05-05 | HQ-Staff | IP configuration | Correct IP, subnet mask and gateway | PASS |
+
+| D05-06 | BR-Staff | IP configuration | Correct IP, subnet mask and gateway | PASS |
+
+| D05-07 | HQ-Staff | Local gateway connectivity | 0% packet loss | PASS |
+
+| D05-08 | BR-Staff | Local gateway connectivity | Local gateway ping not confirmed | OPEN |
+
+| D05-09 | Guest clients | IP configuration and gateway connectivity | Client-side verification pending | OPEN |
+
+| D05-10 | HQ-R1 / BR-R1 | DHCP excluded addresses | Running configuration verification pending | OPEN |
+
+
+
+\### DHCP Binding Information
+
+
+
+| Pool | Assigned IP | MAC Address | Allocation Type |
+
+|---|---|---|---|
+
+| HQ-STAFF | 10.10.10.100 | 0030.F216.B1B4 | Automatic |
+
+| HQ-GUEST | 10.10.20.100 | 00E0.8F1D.CEB7 | Automatic |
+
+| BR-STAFF | 10.20.10.100 | 0002.167D.38B6 | Automatic |
+
+| BR-GUEST | 10.20.20.100 | 0003.E468.3785 | Automatic |
+
+
+
+\### Evidence
+
+
+
+\- \[HQ DHCP Binding and Pools](evidence/Week%201/day05-hq-dhcp-binding.png)
+
+\- \[BR DHCP Binding and Pools](evidence/Week%201/day05-br-dhcp-binding.webp)
+
+\- \[HQ Staff DHCP Verification](evidence/Week%201/day05-hq-staff-dhcp.png)
+
+\- \[BR Staff DHCP Verification](evidence/Week%201/day05-br-staff-remote-ping.png)
+
+
+
+\### Observations
+
+
+
+\- Four DHCP pools are operational.
+
+\- Each pool reports one automatic lease.
+
+\- All assigned addresses match the intended subnets.
+
+\- HQ-Staff and BR-Staff received the correct
+
+&#x20; subnet masks and default gateways.
+
+\- HQ-Staff successfully reached its local gateway
+
+&#x20; with zero packet loss.
+
+\- Management devices retain static IP addresses
+
+&#x20; according to the network design.
+
+
+
+\### Troubleshooting
+
+
+
+BR-Staff attempted to ping 10.10.10.1,
+
+which is the headquarters staff gateway.
+
+
+
+The local branch gateway returned destination
+
+unreachable messages.
+
+
+
+Inter-site routing was not yet implemented
+
+during Day 5.
+
+
+
+The correct local gateway for BR-Staff is
+
+10.20.10.1.
+
+
+
+\### Summary
+
+
+
+\- Total tests: 10
+
+\- Passed: 7
+
+\- Pending verification: 3
+
+
+
+Automatic DHCP allocation has been verified
+
+for all four client networks.
+
+
+
+\## Day 6 - WAN Connectivity
+
+
+
+\### Objective
+
+
+
+Establish and verify two point-to-point serial
+
+WAN links between the headquarters and branch office.
+
+
+
+\### WAN Test Results
+
+
+
+| Test ID | Device | Verification | Actual Result | Status |
+
+|---|---|---|---|---|
+
+| D06-01 | HQ-R1 | Serial interfaces | Both interfaces up/up | PASS |
+
+| D06-02 | BR-R1 | Serial interfaces | Both interfaces up/up | PASS |
+
+| D06-03 | HQ-R1 | Serial controller | DTE on both interfaces | PASS |
+
+| D06-04 | BR-R1 | Serial controller | DCE, 64000 bps on both interfaces | PASS |
+
+| D06-05 | HQ-R1 | Primary WAN ping | 5/5, average 8 ms | PASS |
+
+| D06-06 | HQ-R1 | Backup WAN ping | 5/5, average 5 ms | PASS |
+
+| D06-07 | BR-R1 | Primary WAN ping | 5/5, average 7 ms | PASS |
+
+| D06-08 | BR-R1 | Backup WAN ping | 5/5, average 7 ms | PASS |
+
+| D06-09 | HQ-R1 | Routing table | Both WAN networks connected | PASS |
+
+| D06-10 | BR-R1 | Routing table | Both WAN networks connected | PASS |
+
+
+
+\### Evidence
+
+
+
+\- \[Network Topology](evidence/Week%201/day06-topology.webp)
+
+\- \[HQ Serial Interfaces](evidence/Week%201/day06-hq-serial-status.png)
+
+\- \[BR Serial Interfaces](evidence/Week%201/day06-br-serial-status.png)
+
+\- \[HQ DTE Verification](evidence/Week%201/day06-hq-dte.png)
+
+\- \[BR DCE Verification](evidence/Week%201/day06-br-dce.png)
+
+\- \[HQ WAN Connectivity](evidence/Week%201/day06-hq-wan-ping.png)
+
+\- \[BR WAN Connectivity](evidence/Week%201/day06-br-wan-ping.png)
+
+\- \[HQ Routing Table](evidence/Week%201/day06-hq-routing-table.png)
+
+\- \[BR Routing Table](evidence/Week%201/day06-br-routing-table.png)
+
+
+
+\### Observations
+
+
+
+\- Both serial WAN links are operational.
+
+\- All four serial interfaces are up/up.
+
+\- BR-R1 provides clocking at 64000 bps.
+
+\- HQ-R1 operates as DTE on both links.
+
+\- All 20 ICMP echo requests received replies.
+
+\- Both routers contain the expected connected WAN routes.
+
+\- Remote LAN routes have not yet been configured.
+
+\- Automatic WAN failover remains untested.
+
+
+
+\### Summary
+
+
+
+\- Total tests: 10
+
+\- Passed: 10
+
+\- Failed: 0
+
+\- Pass rate: 100%
+
+
+
+Direct WAN connectivity verification is complete.
+
+The next stage will implement OSPF routing
+
+and validate primary and backup path selection.
+

@@ -1,64 +1,406 @@
-# Device configurations
+# Network Device Configurations
 
-These Cisco IOS command files describe how to rebuild the Packet Tracer lab. They are reference scripts. For the observed device state, see the [test results](../testing/test-results.md#day-5-dhcp).
+## 1. Overview
 
-## Devices
+This directory contains Cisco IOS configuration
+commands for the Multi-Site Enterprise Network Lab.
 
-| Router or switch | Model | Role in Week 1 |
+The network connects a headquarters in Bangkok
+and a branch office in Khon Kaen using VLAN
+segmentation, inter-VLAN routing, DHCP services
+and redundant serial WAN links.
+
+These files contain documented configuration
+commands for reproducing the simulated network.
+
+## 2. Device Inventory
+
+| Device | Model | Role | Configuration |
+|---|---|---|---|
+| HQ-R1 | Cisco 2911 | Headquarters Router | [View Configuration](HQ-R1.txt) |
+| BR-R1 | Cisco 2911 | Branch Router | [View Configuration](BR-R1.txt) |
+| ISP-R1 | Cisco 2911 | Simulated ISP Router | [View Configuration](ISP-R1.txt) |
+| HQ-SW1 | Cisco 2960 | Headquarters Switch | [View Configuration](HQ-SW1.txt) |
+| BR-SW1 | Cisco 2960 | Branch Switch | [View Configuration](BR-SW1.txt) |
+
+## 3. Basic Device Configuration
+
+### Implemented Features
+
+- Device hostname configuration
+- Interface descriptions
+- Login warning banner
+- DNS lookup disabled
+- Configuration persistence
+
+### Verification Commands
+
+- show running-config
+- show startup-config
+- show ip interface brief
+- show cdp neighbors
+
+## 4. VLAN Configuration
+
+### VLAN Allocation
+
+| VLAN ID | Name | Purpose |
 |---|---|---|
-| [HQ-R1](HQ-R1.txt) | Cisco 2911 | HQ VLAN gateways and local DHCP |
-| [BR-R1](BR-R1.txt) | Cisco 2911 | Branch VLAN gateways and local DHCP |
-| [ISP-R1](ISP-R1.txt) | Cisco 2911 | Base settings for the planned ISP simulation |
-| [HQ-SW1](HQ-SW1.txt) | Cisco 2960 | HQ access ports and trunk |
-| [BR-SW1](BR-SW1.txt) | Cisco 2960 | Branch access ports and trunk |
+| 10 | STAFF | Employee network |
+| 20 | GUEST | Guest network |
+| 99 | MANAGEMENT | Network administration |
+| 999 | NATIVE-UNUSED | Native VLAN and unused ports |
 
-## LAN configuration
+### Switch Port Allocation
 
-Each switch uses Gi0/1 as an 802.1Q trunk to the local router's Gi0/0. The trunk allows VLANs 10, 20, 99 and 999. The router provides one subinterface per VLAN. VLAN 999 is native and has no IP address.
+The following port assignments apply to both
+HQ-SW1 and BR-SW1.
 
-| VLAN | Purpose | Switch ports | HQ gateway | Branch gateway |
-|---|---|---|---|---|
-| 10 | Staff | Fa0/1–8 | 10.10.10.1/24 | 10.20.10.1/24 |
-| 20 | Guest | Fa0/9–16 | 10.10.20.1/24 | 10.20.20.1/24 |
-| 99 | Management | Fa0/17 | 10.10.99.1/24 | 10.20.99.1/24 |
-| 999 | Native and unused | Fa0/18–24 and Gi0/2, shut down | None | None |
+| Interface | Mode | VLAN | Purpose |
+|---|---|---|---|
+| Fa0/1-8 | Access | 10 | Staff devices |
+| Fa0/9-16 | Access | 20 | Guest devices |
+| Fa0/17 | Access | 99 | Management devices |
+| Fa0/18-24 | Access | 999 | Unused and disabled |
+| Gi0/1 | Trunk | 10,20,99,999 | Router uplink |
+| Gi0/2 | Access | 999 | Unused and disabled |
 
-Fa0/1–17 use PortFast and BPDU Guard. Fa0/1 also uses sticky MAC learning with a maximum of one address and restrict mode. Switch management interfaces use 10.10.99.2/24 at HQ and 10.20.99.2/24 at the branch.
+### Trunk Configuration
 
-## DHCP configuration
+| Parameter | Configuration |
+|---|---|
+| Interface | GigabitEthernet0/1 |
+| Encapsulation | IEEE 802.1Q |
+| Native VLAN | 999 |
+| Allowed VLANs | 10, 20, 99, 999 |
+| Negotiation | Disabled |
+| Remote Device | Local site router |
 
-Each router serves its local VLANs directly. Use the two pools on the corresponding router. The .1 address in each subnet is the gateway.
+### Design Rationale
 
-| Router | Pool | Designed lease range |
+VLAN segmentation separates staff, guest and
+management traffic into individual broadcast domains.
+
+Restricting allowed VLANs reduces unnecessary
+traffic on trunk links.
+
+VLAN 999 is used as the native VLAN and for
+unused access ports.
+
+## 5. Switch Security Configuration
+
+### Implemented Security Features
+
+- Static access port configuration
+- Spanning Tree PortFast
+- BPDU Guard
+- Port security
+- Sticky MAC address learning
+- Unused port shutdown
+- Restricted trunk VLANs
+
+### PortFast and BPDU Guard
+
+| Interface | PortFast | BPDU Guard |
 |---|---|---|
-| HQ-R1 | HQ-STAFF | 10.10.10.100–10.10.10.199 |
-| HQ-R1 | HQ-GUEST | 10.10.20.100–10.10.20.199 |
-| BR-R1 | BR-STAFF | 10.20.10.100–10.20.10.199 |
-| BR-R1 | BR-GUEST | 10.20.20.100–10.20.20.199 |
+| Fa0/1-8 | Enabled | Enabled |
+| Fa0/9-16 | Enabled | Enabled |
+| Fa0/17 | Enabled | Enabled |
+| Gi0/1 | Disabled | Disabled |
 
-The scripts exclude .1–.99 and .200–.254 in each /24. The live exclusion check is tracked as D05-10. Management devices stay on static addressing. The planned simulated DNS server is outside the Day 5 verification scope.
+PortFast and BPDU Guard are configured on
+client-facing access ports.
 
-## Verification
+### Port Security Policy
 
-On each switch, check VLAN membership, trunking and access port settings.
+| Parameter | Configuration |
+|---|---|
+| Interface | FastEthernet0/1 |
+| Maximum MAC Addresses | 1 |
+| MAC Learning | Sticky |
+| Violation Mode | Restrict |
 
-```text
-show vlan brief
-show interfaces trunk
-show interfaces status
-show ip interface brief
-show port-security interface fastEthernet0/1
-show spanning-tree interface fastEthernet0/1 detail
-```
+The restrict violation mode drops frames
+from unauthorized source MAC addresses
+while maintaining the interface state.
 
-On each site router, check the VLAN interfaces, connected routes and DHCP service.
+### Verification Commands
 
-```text
-show ip interface brief
-show ip route
-show ip dhcp binding
-show ip dhcp pool
-show running-config
-```
+- show vlan brief
+- show interfaces trunk
+- show interfaces status
+- show port-security
+- show port-security interface fastEthernet0/1
+- show spanning-tree interface fastEthernet0/1 detail
 
-For client commands and pass criteria, use the [test plan](../testing/test-plan.md). See the [design](../docs/technical-design.md) for planned WAN routing, failover, NAT/PAT, ACLs and SSH.
+Configuration status and functional security
+enforcement are tracked separately in the test log.
+
+## 6. Management Network
+
+### Management IP Addresses
+
+| Device | Interface | IP Address | Default Gateway |
+|---|---|---|---|
+| HQ-SW1 | VLAN 99 | 10.10.99.2/24 | 10.10.99.1 |
+| BR-SW1 | VLAN 99 | 10.20.99.2/24 | 10.20.99.1 |
+| HQ-Admin | FastEthernet0 | 10.10.99.10/24 | 10.10.99.1 |
+| BR-Admin | FastEthernet0 | 10.20.99.10/24 | 10.20.99.1 |
+
+Management devices use static IPv4 addresses
+to maintain consistent administration access.
+
+SSH and management access restrictions
+will be implemented in a later phase.
+
+## 7. Inter-VLAN Routing
+
+### Architecture
+
+Router-on-a-Stick is implemented at both offices
+using IEEE 802.1Q subinterfaces on GigabitEthernet0/0.
+
+The router provides a separate default gateway
+for each IPv4 VLAN network.
+
+### HQ-R1 Subinterfaces
+
+| Interface | VLAN | IP Address | Subnet Mask |
+|---|---|---|---|
+| G0/0.10 | 10 | 10.10.10.1 | 255.255.255.0 |
+| G0/0.20 | 20 | 10.10.20.1 | 255.255.255.0 |
+| G0/0.99 | 99 | 10.10.99.1 | 255.255.255.0 |
+| G0/0.999 | 999 | Unassigned | N/A |
+
+### BR-R1 Subinterfaces
+
+| Interface | VLAN | IP Address | Subnet Mask |
+|---|---|---|---|
+| G0/0.10 | 10 | 10.20.10.1 | 255.255.255.0 |
+| G0/0.20 | 20 | 10.20.20.1 | 255.255.255.0 |
+| G0/0.99 | 99 | 10.20.99.1 | 255.255.255.0 |
+| G0/0.999 | 999 | Unassigned | N/A |
+
+VLAN 999 is configured as the native VLAN
+without a Layer 3 IP address.
+
+### Implemented Features
+
+- IEEE 802.1Q encapsulation
+- VLAN-specific router subinterfaces
+- Default gateway configuration
+- Inter-VLAN packet forwarding
+- Native VLAN configuration
+
+### Verification Commands
+
+- show ip interface brief
+- show ip route
+- show running-config
+- ping
+- tracert
+
+Inter-VLAN routing is operational at both sites.
+
+Guest access restrictions will be introduced
+during the ACL implementation phase.
+
+## 8. DHCP Configuration
+
+### Architecture
+
+HQ-R1 and BR-R1 provide local DHCP services
+for staff and guest networks.
+
+Each router serves its directly connected
+client VLANs.
+
+### DHCP Pool Configuration
+
+| Router | Pool Name | Network | Default Gateway |
+|---|---|---|---|
+| HQ-R1 | HQ-STAFF | 10.10.10.0/24 | 10.10.10.1 |
+| HQ-R1 | HQ-GUEST | 10.10.20.0/24 | 10.10.20.1 |
+| BR-R1 | BR-STAFF | 10.20.10.0/24 | 10.20.10.1 |
+| BR-R1 | BR-GUEST | 10.20.20.0/24 | 10.20.20.1 |
+
+### Designed Address Allocation
+
+| Pool | Start Address | End Address | Designed Capacity |
+|---|---|---|---|
+| HQ-STAFF | 10.10.10.100 | 10.10.10.199 | 100 |
+| HQ-GUEST | 10.10.20.100 | 10.10.20.199 | 100 |
+| BR-STAFF | 10.20.10.100 | 10.20.10.199 | 100 |
+| BR-GUEST | 10.20.20.100 | 10.20.20.199 | 100 |
+
+### Address Reservation Policy
+
+- Addresses from .1 to .99 are reserved.
+- Addresses from .200 to .254 are reserved.
+- Addresses from .100 to .199 are intended
+  for dynamic client allocation.
+- VLAN 99 uses static addressing.
+- VLAN 999 has no DHCP pool.
+
+### Observed DHCP Bindings
+
+| Client | Assigned IPv4 Address | Allocation Type |
+|---|---|---|
+| HQ-Staff | 10.10.10.100 | Automatic |
+| HQ-Guest | 10.10.20.100 | Automatic |
+| BR-Staff | 10.20.10.100 | Automatic |
+| BR-Guest | 10.20.20.100 | Automatic |
+
+### Verification Commands
+
+Router commands:
+
+- show ip dhcp binding
+- show ip dhcp pool
+- show running-config
+
+Client commands:
+
+- ipconfig
+- ping
+
+### Implementation Status
+
+Automatic IPv4 address allocation has been
+verified for all four DHCP pools.
+
+Remaining client-side connectivity checks
+and live DHCP exclusion verification are
+tracked in the test results.
+
+## 9. WAN Connectivity
+
+### WAN Architecture
+
+Two point-to-point serial links connect
+the headquarters and branch routers.
+
+The links are designated as primary and backup
+paths for the planned OSPF implementation.
+
+### WAN IP Addressing
+
+| Link | Subnet | HQ-R1 | BR-R1 |
+|---|---|---|---|
+| Primary | 10.255.0.0/30 | 10.255.0.1 | 10.255.0.2 |
+| Backup | 10.255.0.4/30 | 10.255.0.5 | 10.255.0.6 |
+
+### Serial Interface Configuration
+
+| Device | Interface | IP Address | Role |
+|---|---|---|---|
+| HQ-R1 | S0/0/0 | 10.255.0.1/30 | Primary WAN |
+| HQ-R1 | S0/0/1 | 10.255.0.5/30 | Backup WAN |
+| BR-R1 | S0/0/0 | 10.255.0.2/30 | Primary WAN |
+| BR-R1 | S0/0/1 | 10.255.0.6/30 | Backup WAN |
+
+### DCE/DTE Configuration
+
+| Device | Interface | Serial Role | Clock Rate |
+|---|---|---|---|
+| HQ-R1 | S0/0/0 | DTE | Received |
+| HQ-R1 | S0/0/1 | DTE | Received |
+| BR-R1 | S0/0/0 | DCE | 64000 bps |
+| BR-R1 | S0/0/1 | DCE | 64000 bps |
+
+BR-R1 provides serial clocking for both WAN links.
+
+### Connectivity Verification
+
+| Source | Destination | Result |
+|---|---|---|
+| HQ-R1 | 10.255.0.2 | 100% success |
+| HQ-R1 | 10.255.0.6 | 100% success |
+| BR-R1 | 10.255.0.1 | 100% success |
+| BR-R1 | 10.255.0.5 | 100% success |
+
+### Connected WAN Routes
+
+- 10.255.0.0/30 via Serial0/0/0
+- 10.255.0.4/30 via Serial0/0/1
+
+### Verification Commands
+
+- show ip interface brief
+- show controllers serial 0/0/0
+- show controllers serial 0/0/1
+- show interfaces serial 0/0/0
+- show interfaces serial 0/0/1
+- show ip route
+- ping
+
+### Implementation Status
+
+Both serial links are operational.
+
+All four serial interfaces are up/up,
+and all WAN connectivity tests succeeded.
+
+Primary path preference, dynamic routing
+and automatic failover remain pending.
+
+## 10. Implementation Progress
+
+| Feature | Status |
+|---|---|
+| Basic Device Configuration | Implemented |
+| VLAN Segmentation | Implemented |
+| IEEE 802.1Q Trunking | Implemented |
+| Management SVI | Implemented |
+| PortFast | Configured |
+| BPDU Guard | Configured |
+| Port Security | Configured |
+| Unused Port Shutdown | Implemented |
+| Router-on-a-Stick | Implemented |
+| Inter-VLAN Routing | Verified |
+| DHCP Services | Implemented |
+| Primary WAN Connectivity | Verified |
+| Backup WAN Connectivity | Verified |
+| OSPF Dynamic Routing | Pending |
+| Automatic WAN Failover | Pending |
+| ISP Connectivity | Pending |
+| NAT/PAT | Pending |
+| Guest Access Control | Pending |
+| SSH Remote Management | Pending |
+| Final Security Testing | Pending |
+
+## 11. Configuration Management
+
+Configuration files are maintained using Git
+and version-controlled through GitHub.
+
+Each implementation stage includes:
+
+- Configuration updates
+- Technical documentation
+- Verification commands
+- Test results
+- Supporting evidence
+- Relevant troubleshooting records
+
+Configuration changes should be saved on
+the simulated devices and in the Packet Tracer
+project file.
+
+## 12. Supporting Documents
+
+- [Technical Design](../docs/technical-design.md)
+- [IP Addressing Plan](../docs/ip-addressing-plan.md)
+- [Interface Mapping](../docs/interface-mapping.md)
+- [Network Test Plan](../testing/test-plan.md)
+- [Network Test Results](../testing/test-results.md)
+
+## 13. Lab Limitations
+
+- The network operates in Cisco Packet Tracer.
+- Configuration files are documented IOS command
+  sets rather than raw running-config exports.
+- WAN clock rates represent simulated links.
+- Physical device performance is outside the scope.
+- Security enforcement and automatic WAN recovery
+  require additional functional verification.
