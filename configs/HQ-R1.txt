@@ -9,41 +9,50 @@ banner motd #Authorized Access Only#
 ! LAN Uplink Interface
 interface GigabitEthernet0/0
  description TRUNK-TO-HQ-SW1
- no shutdown
-exit
-
-end
-write memory
-
-interface GigabitEthernet0/0
- description TRUNK-TO-HQ-SW1
  no ip address
  no shutdown
- exit
+exit
 
 interface GigabitEthernet0/0.10
  description HQ-STAFF-GATEWAY
  encapsulation dot1Q 10
  ip address 10.10.10.1 255.255.255.0
- exit
+exit
 
 interface GigabitEthernet0/0.20
  description HQ-GUEST-GATEWAY
  encapsulation dot1Q 20
  ip address 10.10.20.1 255.255.255.0
- exit
+exit
 
 interface GigabitEthernet0/0.99
  description HQ-MANAGEMENT-GATEWAY
  encapsulation dot1Q 99
  ip address 10.10.99.1 255.255.255.0
- exit
+exit
 
 interface GigabitEthernet0/0.999
  description NATIVE-VLAN
  encapsulation dot1Q 999 native
  no ip address
- exit
+exit
+
+! Day 5 - Reserve infrastructure and future static addresses
+ip dhcp excluded-address 10.10.10.1 10.10.10.99
+ip dhcp excluded-address 10.10.10.200 10.10.10.254
+ip dhcp excluded-address 10.10.20.1 10.10.20.99
+ip dhcp excluded-address 10.10.20.200 10.10.20.254
+
+! Day 5 - Local DHCP pools for staff and guests
+ip dhcp pool HQ-STAFF
+ network 10.10.10.0 255.255.255.0
+ default-router 10.10.10.1
+exit
+
+ip dhcp pool HQ-GUEST
+ network 10.10.20.0 255.255.255.0
+ default-router 10.10.20.1
+exit
 
 end
 write memory
