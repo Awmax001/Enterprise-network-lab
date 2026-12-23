@@ -423,3 +423,63 @@ further validation.
 
 No continuous packet loss or convergence-time
 measurement was performed during the transition.
+
+## Day 8 - ISP Connectivity and Default Routing
+
+### Objective
+
+Verify the headquarters connection to the simulated ISP, public server
+IPv4 addressing, router-level connectivity, and OSPF default route
+advertisement to the branch office.
+
+### Test Results
+
+| Test ID | Device | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D08-01 | HQ-R1 | G0/1 interface status | 203.0.113.2, up/up | PASS | [Screenshot](evidence/Week%202/Day8/day08-hq-isp-interface.png) |
+| D08-02 | ISP-R1 | G0/0 interface status | 203.0.113.1, up/up | PASS | [Screenshot](evidence/Week%202/Day8/day08-isp-interface-status.png) |
+| D08-03 | ISP-R1 | G0/1 interface status | 198.51.100.1, up/up | PASS | [Screenshot](evidence/Week%202/Day8/day08-isp-interface-status.png) |
+| D08-04 | PUBLIC-SERVER | Static IPv4 configuration | All four IPv4 fields match the design | PASS | [Screenshot](evidence/Week%202/Day8/day08-public-server-ip.webp) |
+| D08-05 | HQ-R1 | ping 203.0.113.1 | Initial 4/5 (80%); retest 5/5 (100%) | PASS | [Screenshot](evidence/Week%202/Day8/day08-hq-isp-ping.png) |
+| D08-06 | ISP-R1 | ping 198.51.100.10 | Initial 4/5 (80%); retest 5/5 (100%) | PASS | [Screenshot](evidence/Week%202/Day8/day08-isp-server-ping.png) |
+| D08-07 | HQ-R1 | show ip route | S* 0.0.0.0/0 [1/0] via 203.0.113.1 | PASS | [Screenshot](evidence/Week%202/Day8/day08-hq-default-route.png) |
+| D08-08 | BR-R1 | show ip route and show ip route ospf | O*E2 0.0.0.0/0 [110/1] via 10.255.0.1, S0/0/0 | PASS | [Screenshot](evidence/Week%202/Day8/day08-br-default-route.png) |
+| D08-09 | HQ-R1 | ping 198.51.100.10 | 5/5 (100%) | PASS | [Screenshot](evidence/Week%202/Day8/day08-hq-server-ping.png) |
+| D08-10 | Network topology | Visual link status | Both ISP-facing links indicate active status | PASS | [Screenshot](evidence/Week%202/Day8/day08-topology.webp) |
+| D08-11 | PUBLIC-SERVER | HTTP service and local web browser test | Application-level evidence not yet captured | OPEN | Pending capture |
+
+### Routing Verification
+
+| Router | Route Type | Destination | Next Hop | Route Metric |
+|---|---|---|---|---|
+| HQ-R1 | S* | 0.0.0.0/0 | 203.0.113.1 | [1/0] |
+| BR-R1 | O*E2 | 0.0.0.0/0 | 10.255.0.1 (Serial0/0/0) | [110/1] |
+
+### Observations
+
+- HQ-R1 G0/1 and ISP-R1 G0/0 and G0/1 were observed in the up/up state.
+- The public server's IPv4 address, subnet mask, default gateway and DNS address match the addressing plan.
+- The first HQ-to-ISP ping and the first ISP-to-server ping each received four
+  of five replies. Both retests received five of five replies. ARP resolution
+  is a plausible explanation for the initial timeout, but the cause was not
+  confirmed by packet capture.
+- HQ-R1 has a static default route and BR-R1 has learned an OSPF external
+  type 2 default route through the primary serial WAN.
+- HQ-R1 reached PUBLIC-SERVER with five of five replies.
+- The supplied topology screenshot shows the HQ-to-ISP and ISP-to-server links active.
+- HTTP service functionality and DNS service functionality have not yet been
+  demonstrated. The expected HTTP evidence filename is
+  `day08-public-server-http.png`; no link is included until the evidence exists.
+- Successful router-originated pings do not prove LAN-client access or NAT/PAT functionality.
+
+### Summary
+
+- Total tests: 11
+- Passed: 10
+- Failed: 0
+- Open: 1 (D08-11, HTTP service)
+
+ISP connectivity and normal-operation default routing are verified.
+HTTP service verification remains open. NAT/PAT and LAN-client access
+will be tested in Day 9. Day 7's automatic primary path recovery
+incident remains open for further validation.

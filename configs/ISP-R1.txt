@@ -6,5 +6,20 @@ hostname ISP-R1
 no ip domain-lookup
 banner motd #Authorized Access Only#
 
+
+! Day 8 - HQ-facing ISP Interface
+interface GigabitEthernet0/0
+ description LINK-TO-HQ
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+exit
+
+! Day 8 - Public Server Network
+interface GigabitEthernet0/1
+ description LINK-TO-PUBLIC-SERVER
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+exit
+
 end
 write memory

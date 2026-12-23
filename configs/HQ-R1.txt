@@ -54,9 +54,6 @@ ip dhcp pool HQ-GUEST
  default-router 10.10.20.1
 exit
 
-end
-write memory
-
 ! ========================================
 ! Day 6 - Primary WAN Configuration
 ! ========================================
@@ -101,3 +98,22 @@ exit
 interface Serial0/0/1
  ip ospf cost 100
 exit
+
+! ========================================
+! Day 8 - ISP Connectivity and Default Routing
+! ========================================
+
+interface GigabitEthernet0/1
+ description LINK-TO-ISP
+ ip address 203.0.113.2 255.255.255.252
+ no shutdown
+exit
+
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+
+router ospf 1
+ default-information originate
+exit
+
+end
+write memory

@@ -8,7 +8,8 @@ Network Lab.
 
 The test plan covers physical connectivity,
 VLAN segmentation, switch security, inter-VLAN
-routing, DHCP services and WAN connectivity.
+routing, DHCP services, redundant WAN connectivity, OSPF,
+ISP connectivity and default routing.
 
 ## 2. Test Environment
 
@@ -321,7 +322,63 @@ troubleshooting.
 Manual recovery results must be recorded
 separately from automatic recovery results.
 
-## 12. Test Coverage Summary
+## 12. Day 8 - ISP Connectivity and Default Routing
+
+### Objective
+
+Verify the headquarters connection to the simulated ISP, static public
+server IPv4 configuration, upstream connectivity, and default route
+distribution from HQ-R1 to BR-R1 using OSPF.
+
+### Expected Addressing
+
+| Device | Interface | IPv4 Address |
+|---|---|---|
+| HQ-R1 | G0/1 | 203.0.113.2/30 |
+| ISP-R1 | G0/0 | 203.0.113.1/30 |
+| ISP-R1 | G0/1 | 198.51.100.1/24 |
+| PUBLIC-SERVER | F0 | 198.51.100.10/24 |
+
+PUBLIC-SERVER default gateway: `198.51.100.1`.
+Configured DNS server address: `198.51.100.10`.
+
+### Test Cases
+
+| Test ID | Device | Verification | Expected Result |
+|---|---|---|---|
+| D08-01 | HQ-R1 | G0/1 interface status | 203.0.113.2, up/up |
+| D08-02 | ISP-R1 | G0/0 interface status | 203.0.113.1, up/up |
+| D08-03 | ISP-R1 | G0/1 interface status | 198.51.100.1, up/up |
+| D08-04 | PUBLIC-SERVER | Static IPv4 configuration | 198.51.100.10/24, gateway 198.51.100.1, DNS 198.51.100.10 |
+| D08-05 | HQ-R1 | ping 203.0.113.1 | 5/5 ICMP replies |
+| D08-06 | ISP-R1 | ping 198.51.100.10 | 5/5 ICMP replies |
+| D08-07 | HQ-R1 | show ip route | S* 0.0.0.0/0 via 203.0.113.1 |
+| D08-08 | BR-R1 | show ip route and show ip route ospf | O*E2 0.0.0.0/0 via 10.255.0.1 on S0/0/0 |
+| D08-09 | HQ-R1 | ping 198.51.100.10 | 5/5 ICMP replies |
+| D08-10 | Network topology | Visual link status | Both ISP-facing links active |
+| D08-11 | PUBLIC-SERVER | HTTP service and local web browser test | HTTP enabled and default page loads |
+ 
+### Acceptance Criteria
+
+- HQ-R1 and ISP-R1 interfaces are up/up and match the addressing plan.
+- PUBLIC-SERVER uses the planned static IPv4 address, mask, gateway and DNS address.
+- All three router-originated ICMP tests achieve 100% success.
+- HQ-R1 installs the expected static default route via ISP-R1.
+- BR-R1 learns the OSPF external type 2 default route through HQ-R1.
+- The network topology shows both ISP-facing links active.
+- The server HTTP service is enabled and a local browser successfully loads
+  the default page; record this case as OPEN until verified.
+
+### Scope and Evidence
+
+This stage verifies router-level external connectivity, not actual Internet
+access. LAN-client public server access and NAT/PAT are scheduled for Day 9.
+DNS service and default route failover need separate functional verification.
+
+Store screenshots in `testing/evidence/Week 2/Day8/`. Record observed
+results in [Network Test Results](test-results.md).
+
+## 13. Test Coverage Summary
 
 | Phase | Test Cases |
 |---|---|
@@ -332,12 +389,15 @@ separately from automatic recovery results.
 | Day 5 - DHCP Implementation | 10 |
 | Day 6 - WAN Connectivity | 10 |
 | Day 7 - OSPF and WAN Failover | 15 |
-| Total Numbered Test Cases | 68 |
+| Day 8 - ISP Connectivity and Default Routing | 11 |
+| Total Numbered Test Cases | 79 |
 
-## 13. Test Evidence Management
+## 14. Test Evidence Management
 
-Screenshots are stored in the `testing/evidence/Week 1/` directory
-and organized into daily folders (`Day2` through `Day7`).
+Screenshots are stored in `testing/evidence/` and organized by week and day.
+
+- Week 1: `testing/evidence/Week 1/Day2/` through `Day7/`.
+- Week 2: `testing/evidence/Week 2/Day8/` and subsequent day folders.
 
 Each test result should include supporting evidence
 when available.
@@ -346,60 +406,13 @@ Actual results and test execution status are recorded in:
 
 [Network Test Results](test-results.md)
 
-## 14. Future Test Coverage
+## 15. Future Test Coverage
 
-- OSPF neighbor establishment.
-- Dynamic route advertisement.
-- Inter-site LAN connectivity.
-- Primary WAN path selection.
-- Automatic WAN failover.
-- Primary link recovery.
+- Outstanding DHCP functional checks.
+- Automatic primary path recovery retest (INC-002).
+- Public server HTTP and DNS service verification.
+- Default route behavior during WAN failover.
 - NAT/PAT operation.
 - ACL enforcement.
 - SSH remote management.
 - Final end-to-end connectivity.
-
-## OSPF Dynamic Routing
-
-### OSPF Parameters
-
-| Parameter | HQ-R1 | BR-R1 |
-|---|---|---|
-| Process ID | 1 | 1 |
-| Router ID | 1.1.1.1 | 2.2.2.2 |
-| Area | 0 | 0 |
-| Primary WAN Cost | 10 | 10 |
-| Backup WAN Cost | 100 | 100 |
-
-LAN interfaces are passive to prevent
-unnecessary OSPF Hello messages.
-
-Both serial WAN interfaces participate
-in OSPF neighbor establishment.
-
-### Route Preference
-
-| Path | Interface | Interface Cost | Observed Route Metric |
-|---|---|---|---|
-| Primary WAN | Serial0/0/0 | 10 | 11 |
-| Backup WAN | Serial0/0/1 | 100 | 101 |
-
-### Verification Commands
-
-- show ip ospf neighbor
-- show ip ospf interface serial 0/0/0
-- show ip ospf interface serial 0/0/1
-- show ip route ospf
-- ping
-- tracert
-
-### Implementation Status
-
-- OSPF dynamic routing verified.
-- Inter-site LAN connectivity verified.
-- Primary path selection verified.
-- Automatic WAN failover verified.
-- Manual primary path recovery verified.
-- Automatic primary path recovery requires retesting.
-
-See [Troubleshooting Incident INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).

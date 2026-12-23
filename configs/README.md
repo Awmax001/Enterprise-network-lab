@@ -281,7 +281,7 @@ Two point-to-point serial links connect
 the headquarters and branch routers.
 
 The links are designated as primary and backup
-paths for the planned OSPF implementation.
+paths for the OSPF implementation.
 
 ### WAN IP Addressing
 
@@ -341,10 +341,115 @@ Both serial links are operational.
 All four serial interfaces are up/up,
 and all WAN connectivity tests succeeded.
 
-Primary path preference, dynamic routing
-and automatic failover remain pending.
+Primary path selection, dynamic routing and automatic WAN failover
+were verified on Day 7. Manual primary path recovery succeeded;
+automatic primary path recovery requires further validation.
 
-## 10. Implementation Progress
+## 10. OSPF Dynamic Routing
+### OSPF Parameters
+
+| Parameter | HQ-R1 | BR-R1 |
+|---|---|---|
+| Process ID | 1 | 1 |
+| Router ID | 1.1.1.1 | 2.2.2.2 |
+| Area | 0 | 0 |
+| Primary WAN Cost | 10 | 10 |
+| Backup WAN Cost | 100 | 100 |
+
+LAN interfaces are passive to prevent
+unnecessary OSPF Hello messages.
+
+Both serial WAN interfaces participate
+in OSPF neighbor establishment.
+
+### Route Preference
+
+| Path | Interface | Interface Cost | Observed Route Metric |
+|---|---|---|---|
+| Primary WAN | Serial0/0/0 | 10 | 11 |
+| Backup WAN | Serial0/0/1 | 100 | 101 |
+
+### Verification Commands
+
+- show ip ospf neighbor
+- show ip ospf interface serial 0/0/0
+- show ip ospf interface serial 0/0/1
+- show ip route ospf
+- ping
+- tracert
+
+### Implementation Status
+
+- OSPF dynamic routing verified.
+- Inter-site LAN connectivity verified.
+- Primary path selection verified.
+- Automatic WAN failover verified.
+- Manual primary path recovery verified.
+- Automatic primary path recovery requires retesting.
+
+See [Troubleshooting Incident INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).
+
+## 11. ISP Connectivity and Default Routing
+
+### External Network Addressing
+
+| Device | Interface | IPv4 Address | Subnet Mask |
+|---|---|---|---|
+| HQ-R1 | G0/1 | 203.0.113.2 | 255.255.255.252 |
+| ISP-R1 | G0/0 | 203.0.113.1 | 255.255.255.252 |
+| ISP-R1 | G0/1 | 198.51.100.1 | 255.255.255.0 |
+| PUBLIC-SERVER | F0 | 198.51.100.10 | 255.255.255.0 |
+
+PUBLIC-SERVER uses a static IPv4 configuration with default gateway
+`198.51.100.1` and DNS server address `198.51.100.10`.
+DNS service operation has not yet been tested.
+
+The simulated ISP and public server use documentation address ranges.
+They do not provide access to the real Internet.
+
+### Default Route Configuration
+
+HQ-R1 uses a static default route to ISP-R1 and advertises it into OSPF
+process 1:
+
+```cisco
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+router ospf 1
+ default-information originate
+exit
+```
+
+| Router | Route Type | Destination | Next Hop | Observed Metric |
+|---|---|---|---|---|
+| HQ-R1 | S* | 0.0.0.0/0 | 203.0.113.1 | [1/0] |
+| BR-R1 | O*E2 | 0.0.0.0/0 | 10.255.0.1 (S0/0/0) | [110/1] |
+
+BR-R1 learns the default route dynamically through HQ-R1; no additional
+static default route is required on BR-R1.
+
+### Verification Commands
+
+- `show ip interface brief`
+- `show ip route`
+- `show ip route ospf`
+- `ping 203.0.113.1`
+- `ping 198.51.100.10`
+
+### Implementation Status
+
+- HQ-to-ISP and ISP-to-server links are operational.
+- HQ-R1-to-ISP-R1 and ISP-R1-to-PUBLIC-SERVER ICMP tests passed on retest.
+- HQ-R1-to-PUBLIC-SERVER ICMP test passed.
+- Static default routing and OSPF default route advertisement verified
+  in normal operation.
+- HTTP application-level verification remains OPEN.
+- LAN-client connectivity to the public server, NAT/PAT and DNS service
+  verification remain pending. No NAT/PAT is configured as part of Day 8.
+
+See the [Day 8 Test Results](../testing/test-results.md#day-8---isp-connectivity-and-default-routing)
+for supporting evidence.
+
+## 12. Implementation Progress
 
 | Feature | Status |
 |---|---|
@@ -361,15 +466,22 @@ and automatic failover remain pending.
 | DHCP Services | Implemented |
 | Primary WAN Connectivity | Verified |
 | Backup WAN Connectivity | Verified |
-| OSPF Dynamic Routing | Pending |
-| Automatic WAN Failover | Pending |
-| ISP Connectivity | Pending |
+| OSPF Dynamic Routing | Verified |
+| Automatic WAN Failover | Verified |
+| Automatic Primary Path Recovery | RETEST (INC-002) |
+| Manual Primary Path Recovery | Verified |
+| ISP Connectivity | Verified (Day 8) |
+| Static Default Routing | Verified |
+| OSPF Default Route Advertisement | Verified |
+| Public Server IPv4 Configuration | Verified |
+| Public Server HTTP Service | OPEN |
+| Public Server DNS Service | Pending |
 | NAT/PAT | Pending |
 | Guest Access Control | Pending |
 | SSH Remote Management | Pending |
 | Final Security Testing | Pending |
 
-## 11. Configuration Management
+## 13. Configuration Management
 
 Configuration files are maintained using Git
 and version-controlled through GitHub.
@@ -387,7 +499,7 @@ Configuration changes should be saved on
 the simulated devices and in the Packet Tracer
 project file.
 
-## 12. Supporting Documents
+## 14. Supporting Documents
 
 - [Technical Design](../docs/technical-design.md)
 - [IP Addressing Plan](../docs/ip-addressing-plan.md)
@@ -395,7 +507,7 @@ project file.
 - [Network Test Plan](../testing/test-plan.md)
 - [Network Test Results](../testing/test-results.md)
 
-## 13. Lab Limitations
+## 15. Lab Limitations
 
 - The network operates in Cisco Packet Tracer.
 - Configuration files are documented IOS command
