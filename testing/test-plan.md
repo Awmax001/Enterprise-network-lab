@@ -1,626 +1,405 @@
-\# Network Test Plan
+# Network Test Plan
 
-
-
-\## 1. Overview
-
-
+## 1. Overview
 
 This document defines the verification procedures
-
 and acceptance criteria for the Multi-Site Enterprise
-
 Network Lab.
 
-
-
 The test plan covers physical connectivity,
-
 VLAN segmentation, switch security, inter-VLAN
-
 routing, DHCP services and WAN connectivity.
 
-
-
-\## 2. Test Environment
-
-
+## 2. Test Environment
 
 | Component | Specification |
-
 |---|---|
-
 | Simulation Platform | Cisco Packet Tracer |
-
 | Router | Cisco 2911 |
-
 | Switch | Cisco 2960 |
-
 | WAN Module | HWIC-2T |
-
 | Client Devices | PC-PT |
-
 | Network Sites | Headquarters and Branch Office |
-
 | Network Protocol | IPv4 |
 
+## 3. Test Methodology
 
+- Verify physical connectivity before Layer 2 testing.
+- Verify VLAN membership and trunk configuration.
+- Verify IP addressing and routing tables.
+- Perform ICMP connectivity tests.
+- Inspect protocol behavior using Simulation Mode.
+- Record actual results and supporting screenshots.
+- Retest failed cases after corrective actions.
 
-\## 3. Test Methodology
-
-
-
-\- Verify physical connectivity before Layer 2 testing.
-
-\- Verify VLAN membership and trunk configuration.
-
-\- Verify IP addressing and routing tables.
-
-\- Perform ICMP connectivity tests.
-
-\- Inspect protocol behavior using Simulation Mode.
-
-\- Record actual results and supporting screenshots.
-
-\- Retest failed cases after corrective actions.
-
-
-
-\## 4. Test Status Definitions
-
-
+## 4. Test Status Definitions
 
 | Status | Description |
-
 |---|---|
-
 | PASS | Actual result meets the expected result |
-
 | FAIL | Actual result does not meet the expected result |
-
 | OPEN | Verification is pending |
-
 | RETEST | Additional verification is required |
-
 | N/A | Test case is not applicable |
 
+## 5. Day 1 - Network Design Review
 
-
-\## 5. Day 1 - Network Design Review
-
-
-
-\### Objective
-
-
+### Objective
 
 Validate the network design before implementation.
 
+### Design Checklist
 
+- Verify the logical network topology.
+- Verify device inventory and interface mapping.
+- Verify VLAN allocation.
+- Verify IPv4 subnet allocation.
+- Verify default gateway addresses.
+- Verify DHCP allocation ranges.
+- Verify primary and backup WAN addressing.
+- Confirm that IP subnets do not overlap.
 
-\### Design Checklist
+### Reference Documents
 
+- [Network Requirements](../docs/requirements.md)
+- [Technical Design](../docs/technical-design.md)
+- [IP Addressing Plan](../docs/ip-addressing-plan.md)
+- [Interface Mapping](../docs/interface-mapping.md)
 
+## 6. Day 2 - Physical Connectivity
 
-\- Verify the logical network topology.
-
-\- Verify device inventory and interface mapping.
-
-\- Verify VLAN allocation.
-
-\- Verify IPv4 subnet allocation.
-
-\- Verify default gateway addresses.
-
-\- Verify DHCP allocation ranges.
-
-\- Verify primary and backup WAN addressing.
-
-\- Confirm that IP subnets do not overlap.
-
-
-
-\### Reference Documents
-
-
-
-\- \[Network Requirements](../docs/requirements.md)
-
-\- \[Technical Design](../docs/technical-design.md)
-
-\- \[IP Addressing Plan](../docs/ip-addressing-plan.md)
-
-\- \[Interface Mapping](../docs/interface-mapping.md)
-
-
-
-\## 6. Day 2 - Physical Connectivity
-
-
-
-\### Objective
-
-
+### Objective
 
 Verify device connectivity and interface availability
-
 at both office locations.
 
-
-
-\### Test Cases
-
-
+### Test Cases
 
 | Test ID | Device | Verification Command | Expected Result |
-
 |---|---|---|---|
-
 | D02-01 | HQ-R1 | show ip interface brief | G0/0 up/up |
-
 | D02-02 | BR-R1 | show ip interface brief | G0/0 up/up |
-
 | D02-03 | HQ-R1 | show cdp neighbors | HQ-SW1 detected |
-
 | D02-04 | BR-R1 | show cdp neighbors | BR-SW1 detected |
-
 | D02-05 | HQ-SW1 | show interfaces status | Expected client and uplink ports connected |
-
 | D02-06 | BR-SW1 | show interfaces status | Expected client and uplink ports connected |
 
+### Acceptance Criteria
 
+- Both router-to-switch links are operational.
+- Connected devices match the interface mapping.
+- CDP identifies the expected neighboring devices.
+- Required serial interfaces are available.
 
-\### Acceptance Criteria
+## 7. Day 3 - VLAN, Trunk and Switch Security
 
-
-
-\- Both router-to-switch links are operational.
-
-\- Connected devices match the interface mapping.
-
-\- CDP identifies the expected neighboring devices.
-
-\- Required serial interfaces are available.
-
-
-
-\## 7. Day 3 - VLAN, Trunk and Switch Security
-
-
-
-\### Objective
-
-
+### Objective
 
 Verify network segmentation, trunk configuration,
-
 management interfaces and basic Layer 2 security.
 
-
-
-\### Test Cases
-
-
+### Test Cases
 
 | Test ID | Device | Verification Command | Expected Result |
-
 |---|---|---|---|
-
 | D03-01 | HQ-SW1 | show vlan brief | VLANs 10, 20, 99 and 999 configured |
-
 | D03-02 | BR-SW1 | show vlan brief | VLANs 10, 20, 99 and 999 configured |
-
 | D03-03 | HQ-SW1 | show interfaces trunk | Gi0/1 trunking with native VLAN 999 |
-
 | D03-04 | BR-SW1 | show interfaces trunk | Gi0/1 trunking with native VLAN 999 |
-
 | D03-05 | HQ-SW1 | show interfaces status | Active ports connected and unused ports disabled |
-
 | D03-06 | BR-SW1 | show interfaces status | Active ports connected and unused ports disabled |
-
 | D03-07 | HQ-SW1 | show ip interface brief | VLAN 99 at 10.10.99.2 up/up |
-
 | D03-08 | BR-SW1 | show ip interface brief | VLAN 99 at 10.20.99.2 up/up |
-
 | D03-09 | HQ-SW1 | show port-security interface fa0/1 | Port security enabled with maximum one MAC |
-
 | D03-10 | BR-SW1 | show port-security interface fa0/1 | Port security enabled with maximum one MAC |
 
+### Additional Security Verification
 
+- Verify PortFast on client-facing interfaces.
+- Verify BPDU Guard configuration.
+- Verify sticky MAC address learning.
+- Verify port security violation mode.
+- Verify allowed VLANs on trunk interfaces.
 
-\### Additional Security Verification
+### Acceptance Criteria
 
+- Access ports belong to the assigned VLANs.
+- Trunk ports allow VLANs 10, 20, 99 and 999.
+- Native VLAN configuration matches at both ends.
+- Management SVIs are operational.
+- Unused switch ports are administratively disabled.
+- Basic switch security settings match the design.
 
+## 8. Day 4 - Inter-VLAN Routing
 
-\- Verify PortFast on client-facing interfaces.
-
-\- Verify BPDU Guard configuration.
-
-\- Verify sticky MAC address learning.
-
-\- Verify port security violation mode.
-
-\- Verify allowed VLANs on trunk interfaces.
-
-
-
-\### Acceptance Criteria
-
-
-
-\- Access ports belong to the assigned VLANs.
-
-\- Trunk ports allow VLANs 10, 20, 99 and 999.
-
-\- Native VLAN configuration matches at both ends.
-
-\- Management SVIs are operational.
-
-\- Unused switch ports are administratively disabled.
-
-\- Basic switch security settings match the design.
-
-
-
-\## 8. Day 4 - Inter-VLAN Routing
-
-
-
-\### Objective
-
-
+### Objective
 
 Verify Router-on-a-Stick, IPv4 addressing,
-
 local gateway connectivity and packet forwarding.
 
-
-
-\### Test Cases
-
-
+### Test Cases
 
 | Test ID | Device | Verification | Expected Result |
-
 |---|---|---|---|
-
 | D04-01 | HQ-R1 | show ip interface brief | Required subinterfaces up/up |
-
 | D04-02 | BR-R1 | show ip interface brief | Required subinterfaces up/up |
-
 | D04-03 | HQ-R1 | show ip route | Three connected LAN networks |
-
 | D04-04 | BR-R1 | show ip route | Three connected LAN networks |
-
 | D04-05 | HQ-Staff | ping 10.10.10.1 | 100% success |
-
 | D04-06 | HQ-Guest | ping 10.10.20.1 | 100% success |
-
 | D04-07 | HQ-Admin | ping 10.10.99.1 | 100% success |
-
 | D04-08 | BR-Staff | ping 10.20.10.1 | 100% success |
-
 | D04-09 | BR-Guest | ping 10.20.20.1 | 100% success |
-
 | D04-10 | BR-Admin | ping 10.20.99.1 | 100% success |
-
 | D04-11 | HQ-Staff | Ping and traceroute to HQ-Guest | Successful inter-VLAN communication |
-
 | D04-12 | BR-Staff | Ping and traceroute to BR-Guest | Successful inter-VLAN communication |
-
 | D04-13 | HQ-Admin | ping 10.10.99.2 | Management SVI reachable |
-
 | D04-14 | BR-Admin | ping 10.20.99.2 | Management SVI reachable |
-
 | D04-15 | HQ-Staff | ARP packet inspection | Default gateway MAC resolved |
-
 | D04-16 | HQ-R1 | ICMP packet inspection | Layer 2 headers rewritten during routing |
-
 | D04-17 | HQ Network | Packet Tracer Simulation Mode | Successful ICMP packet forwarding |
 
+### Acceptance Criteria
 
-
-\### Acceptance Criteria
-
-
-
-\- All client subnet masks match the addressing plan.
-
-\- All local default gateways are reachable.
-
-\- Inter-VLAN routing operates at both locations.
-
-\- Management interfaces are reachable.
-
-\- ARP and ICMP behavior matches the network design.
-
-
+- All client subnet masks match the addressing plan.
+- All local default gateways are reachable.
+- Inter-VLAN routing operates at both locations.
+- Management interfaces are reachable.
+- ARP and ICMP behavior matches the network design.
 
 If an initial ping experiences packet loss,
-
 repeat the test and record both results.
 
-
-
 Guest restrictions will be implemented
-
 during the ACL configuration phase.
 
+## 9. Day 5 - DHCP Implementation
 
-
-\## 9. Day 5 - DHCP Implementation
-
-
-
-\### Objective
-
-
+### Objective
 
 Verify automatic IPv4 address allocation
-
 for staff and guest networks.
 
-
-
-\### Expected DHCP Configuration
-
-
+### Expected DHCP Configuration
 
 | Client | Expected IP Range | Subnet Mask | Gateway |
-
 |---|---|---|---|
-
 | HQ-Staff | 10.10.10.100-199 | 255.255.255.0 | 10.10.10.1 |
-
 | HQ-Guest | 10.10.20.100-199 | 255.255.255.0 | 10.10.20.1 |
-
 | BR-Staff | 10.20.10.100-199 | 255.255.255.0 | 10.20.10.1 |
-
 | BR-Guest | 10.20.20.100-199 | 255.255.255.0 | 10.20.20.1 |
 
-
-
-\### Test Cases
-
-
+### Test Cases
 
 | Test ID | Device | Verification | Expected Result |
-
 |---|---|---|---|
-
 | D05-01 | HQ-R1 | show ip dhcp binding | Valid HQ-STAFF lease |
-
 | D05-02 | HQ-R1 | show ip dhcp binding | Valid HQ-GUEST lease |
-
 | D05-03 | BR-R1 | show ip dhcp binding | Valid BR-STAFF lease |
-
 | D05-04 | BR-R1 | show ip dhcp binding | Valid BR-GUEST lease |
-
 | D05-05 | HQ-Staff | ipconfig | Correct IP, subnet mask and gateway |
-
 | D05-06 | BR-Staff | ipconfig | Correct IP, subnet mask and gateway |
-
 | D05-07 | HQ-Staff | ping 10.10.10.1 | 100% success |
-
 | D05-08 | BR-Staff | ping 10.20.10.1 | 100% success |
-
 | D05-09 | Guest Clients | ipconfig and local gateway ping | Correct configuration and successful ping |
-
 | D05-10 | HQ-R1 / BR-R1 | show running-config | Correct DHCP excluded ranges |
 
+### Verification Procedure
 
+1. Enable DHCP on staff and guest PCs.
+2. Verify assigned addresses using ipconfig.
+3. Verify DHCP bindings on the site routers.
+4. Inspect DHCP pool information.
+5. Test connectivity to each local default gateway.
+6. Verify excluded address ranges.
+7. Record results and supporting evidence.
 
-\### Verification Procedure
+### Acceptance Criteria
 
+- All four DHCP pools provide valid addresses.
+- Addresses fall within the planned ranges.
+- Clients receive the correct subnet masks.
+- Clients receive the correct default gateways.
+- Local gateway connectivity tests succeed.
+- Reserved infrastructure addresses are excluded.
+- Management devices retain static addressing.
 
+## 10. Day 6 - WAN Connectivity
 
-1\. Enable DHCP on staff and guest PCs.
-
-2\. Verify assigned addresses using ipconfig.
-
-3\. Verify DHCP bindings on the site routers.
-
-4\. Inspect DHCP pool information.
-
-5\. Test connectivity to each local default gateway.
-
-6\. Verify excluded address ranges.
-
-7\. Record results and supporting evidence.
-
-
-
-\### Acceptance Criteria
-
-
-
-\- All four DHCP pools provide valid addresses.
-
-\- Addresses fall within the planned ranges.
-
-\- Clients receive the correct subnet masks.
-
-\- Clients receive the correct default gateways.
-
-\- Local gateway connectivity tests succeed.
-
-\- Reserved infrastructure addresses are excluded.
-
-\- Management devices retain static addressing.
-
-
-
-\## 10. Day 6 - WAN Connectivity
-
-
-
-\### Objective
-
-
+### Objective
 
 Verify the primary and backup serial WAN links
-
 between HQ-R1 and BR-R1.
 
-
-
-\### Expected WAN Configuration
-
-
+### Expected WAN Configuration
 
 | Link | Interface | HQ Address | BR Address | Subnet |
-
 |---|---|---|---|---|
-
 | Primary | S0/0/0 | 10.255.0.1 | 10.255.0.2 | 10.255.0.0/30 |
-
 | Backup | S0/0/1 | 10.255.0.5 | 10.255.0.6 | 10.255.0.4/30 |
 
-
-
-\### Serial Clocking
-
-
+### Serial Clocking
 
 | Device | Interface | Role | Clock Rate |
-
 |---|---|---|---|
-
 | HQ-R1 | S0/0/0 | DTE | Received |
-
 | HQ-R1 | S0/0/1 | DTE | Received |
-
 | BR-R1 | S0/0/0 | DCE | 64000 bps |
-
 | BR-R1 | S0/0/1 | DCE | 64000 bps |
 
-
-
-\### Test Cases
-
-
+### Test Cases
 
 | Test ID | Device | Verification | Expected Result |
-
 |---|---|---|---|
-
 | D06-01 | HQ-R1 | show ip interface brief | Both serial interfaces up/up |
-
 | D06-02 | BR-R1 | show ip interface brief | Both serial interfaces up/up |
-
 | D06-03 | HQ-R1 | show controllers serial 0/0/0 and 0/0/1 | DTE on both interfaces |
-
 | D06-04 | BR-R1 | show controllers serial 0/0/0 and 0/0/1 | DCE with 64000 bps |
-
 | D06-05 | HQ-R1 | ping 10.255.0.2 | 100% success |
-
 | D06-06 | HQ-R1 | ping 10.255.0.6 | 100% success |
-
 | D06-07 | BR-R1 | ping 10.255.0.1 | 100% success |
-
 | D06-08 | BR-R1 | ping 10.255.0.5 | 100% success |
-
 | D06-09 | HQ-R1 | show ip route | Both WAN subnets directly connected |
-
 | D06-10 | BR-R1 | show ip route | Both WAN subnets directly connected |
 
+### Acceptance Criteria
 
-
-\### Acceptance Criteria
-
-
-
-\- All four serial interfaces are up/up.
-
-\- Serial IP addresses match the addressing plan.
-
-\- DCE and DTE roles are correctly assigned.
-
-\- Both DCE interfaces provide the expected clock rate.
-
-\- Primary WAN connectivity succeeds in both directions.
-
-\- Backup WAN connectivity succeeds in both directions.
-
-\- Both WAN subnets appear in both routing tables.
-
-
+- All four serial interfaces are up/up.
+- Serial IP addresses match the addressing plan.
+- DCE and DTE roles are correctly assigned.
+- Both DCE interfaces provide the expected clock rate.
+- Primary WAN connectivity succeeds in both directions.
+- Backup WAN connectivity succeeds in both directions.
+- Both WAN subnets appear in both routing tables.
 
 Inter-site LAN routing and automatic WAN failover
-
 will be verified after OSPF implementation.
 
+## 11. Day 7 - OSPF and WAN Failover Test Plan
 
+### Objective
 
-\## 11. Test Coverage Summary
+Verify OSPF neighbor establishment, dynamic
+route advertisement, preferred path selection,
+WAN failover and primary link recovery.
 
+### Test Cases
 
+| Test ID | Verification | Expected Result |
+|---|---|---|
+| D07-01 | HQ show ip ospf neighbor | Two FULL adjacencies |
+| D07-02 | BR show ip ospf neighbor | Two FULL adjacencies |
+| D07-03 | HQ show ip route ospf | Remote routes via S0/0/0 |
+| D07-04 | BR show ip route ospf | Remote routes via S0/0/0 |
+| D07-05 | HQ-Staff ping and tracert to BR-Staff | Successful communication via primary WAN |
+| D07-06 | BR-Staff ping and tracert to HQ-Staff | Successful communication via primary WAN |
+| D07-07 | HQ routing after primary failure | Routes via S0/0/1 |
+| D07-08 | BR routing after primary failure | Routes via S0/0/1 |
+| D07-09 | Connectivity after failover | Successful communication via backup WAN |
+| D07-10 | HQ automatic primary recovery | Routes return to S0/0/0 |
+| D07-11 | BR automatic primary recovery | Routes return to S0/0/0 |
+| D07-12 | Connectivity after primary restoration | Successful communication |
+| D07-13 | HQ manual recovery verification | Correct primary next hop |
+| D07-14 | BR manual recovery verification | Correct primary next hop |
+| D07-15 | Manual recovery connectivity | Successful ping and primary path traceroute |
+
+### Acceptance Criteria
+
+- Both WAN links establish FULL OSPF adjacencies.
+- Remote LAN routes are dynamically learned.
+- The primary WAN is preferred during normal operation.
+- The backup WAN is selected after primary failure.
+- Client connectivity succeeds after convergence.
+- The primary path is selected after link recovery.
+
+### Incident Handling
+
+If automatic primary path recovery fails,
+record the routing state and perform controlled
+troubleshooting.
+
+Manual recovery results must be recorded
+separately from automatic recovery results.
+
+## 12. Test Coverage Summary
 
 | Phase | Test Cases |
-
 |---|---|
-
 | Day 1 - Network Design Review | Design checklist |
-
 | Day 2 - Physical Connectivity | 6 |
-
 | Day 3 - VLAN and Switch Security | 10 |
-
 | Day 4 - Inter-VLAN Routing | 17 |
-
 | Day 5 - DHCP Implementation | 10 |
-
 | Day 6 - WAN Connectivity | 10 |
+| Day 7 - OSPF and WAN Failover | 15 |
+| Total Numbered Test Cases | 68 |
 
-| Total Numbered Test Cases | 53 |
+## 13. Test Evidence Management
 
-
-
-\## 12. Test Evidence Management
-
-
-
-Screenshots are stored in the testing/evidence directory
-
-and organized by implementation week.
-
-
+Screenshots are stored in the `testing/evidence/Week 1/` directory
+and organized into daily folders (`Day2` through `Day7`).
 
 Each test result should include supporting evidence
-
 when available.
-
-
 
 Actual results and test execution status are recorded in:
 
+[Network Test Results](test-results.md)
 
+## 14. Future Test Coverage
 
-\[Network Test Results](test-results.md)
+- OSPF neighbor establishment.
+- Dynamic route advertisement.
+- Inter-site LAN connectivity.
+- Primary WAN path selection.
+- Automatic WAN failover.
+- Primary link recovery.
+- NAT/PAT operation.
+- ACL enforcement.
+- SSH remote management.
+- Final end-to-end connectivity.
 
+## OSPF Dynamic Routing
 
+### OSPF Parameters
 
-\## 13. Future Test Coverage
+| Parameter | HQ-R1 | BR-R1 |
+|---|---|---|
+| Process ID | 1 | 1 |
+| Router ID | 1.1.1.1 | 2.2.2.2 |
+| Area | 0 | 0 |
+| Primary WAN Cost | 10 | 10 |
+| Backup WAN Cost | 100 | 100 |
 
+LAN interfaces are passive to prevent
+unnecessary OSPF Hello messages.
 
+Both serial WAN interfaces participate
+in OSPF neighbor establishment.
 
-\- OSPF neighbor establishment.
+### Route Preference
 
-\- Dynamic route advertisement.
+| Path | Interface | Interface Cost | Observed Route Metric |
+|---|---|---|---|
+| Primary WAN | Serial0/0/0 | 10 | 11 |
+| Backup WAN | Serial0/0/1 | 100 | 101 |
 
-\- Inter-site LAN connectivity.
+### Verification Commands
 
-\- Primary WAN path selection.
+- show ip ospf neighbor
+- show ip ospf interface serial 0/0/0
+- show ip ospf interface serial 0/0/1
+- show ip route ospf
+- ping
+- tracert
 
-\- Automatic WAN failover.
+### Implementation Status
 
-\- Primary link recovery.
+- OSPF dynamic routing verified.
+- Inter-site LAN connectivity verified.
+- Primary path selection verified.
+- Automatic WAN failover verified.
+- Manual primary path recovery verified.
+- Automatic primary path recovery requires retesting.
 
-\- NAT/PAT operation.
-
-\- ACL enforcement.
-
-\- SSH remote management.
-
-\- Final end-to-end connectivity.
-
+See [Troubleshooting Incident INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).

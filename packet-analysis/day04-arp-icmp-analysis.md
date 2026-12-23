@@ -40,7 +40,7 @@ instead of resolving the destination host directly.
 
 ### Evidence
 
-![ARP Request](../testing/evidence/Week%201/day04-arp-analysis.png)
+![ARP Request](../testing/evidence/Week%201/Day4/day04-arp-analysis.png)
 
 ### Findings
 
@@ -78,9 +78,9 @@ This capture was collected before the subnet mask correction.
 
 ### Evidence
 
-![ICMP Analysis](../testing/evidence/Week%201/day04-icmp-analysis.png)
+![ICMP Analysis](../testing/evidence/Week%201/Day4/day04-icmp-analysis.png)
 
-![ICMP Echo Reply](../testing/evidence/Week%201/day04-icmp-echo-reply.png)
+![ICMP Echo Reply](../testing/evidence/Week%201/Day4/day04-icmp-echo-reply.png)
 
 ### Findings
 
