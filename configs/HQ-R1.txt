@@ -115,5 +115,38 @@ router ospf 1
  default-information originate
 exit
 
+
+! ========================================
+! Day 9 - Centralized NAT/PAT
+! ========================================
+
+interface GigabitEthernet0/0.10
+ ip nat inside
+exit
+
+interface GigabitEthernet0/0.20
+ ip nat inside
+exit
+
+interface Serial0/0/0
+ ip nat inside
+exit
+
+interface Serial0/0/1
+ ip nat inside
+exit
+
+interface GigabitEthernet0/1
+ ip nat outside
+exit
+
+! Standard ACL 1 selects traffic for NAT only.
+access-list 1 permit 10.10.10.0 0.0.0.255
+access-list 1 permit 10.10.20.0 0.0.0.255
+access-list 1 permit 10.20.10.0 0.0.0.255
+access-list 1 permit 10.20.20.0 0.0.0.255
+
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
 end
 write memory

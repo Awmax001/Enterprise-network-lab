@@ -442,14 +442,95 @@ static default route is required on BR-R1.
 - HQ-R1-to-PUBLIC-SERVER ICMP test passed.
 - Static default routing and OSPF default route advertisement verified
   in normal operation.
-- HTTP application-level verification remains OPEN.
-- LAN-client connectivity to the public server, NAT/PAT and DNS service
-  verification remain pending. No NAT/PAT is configured as part of Day 8.
+- HTTP application-level verification was OPEN at the end of Day 8.
+  It was subsequently verified by successful HQ-Staff and BR-Staff HTTP
+  tests on Day 9.
+- NAT/PAT was implemented and LAN-client connectivity was verified on
+  Day 9. DNS service verification remains pending.
 
 See the [Day 8 Test Results](../testing/test-results.md#day-8---isp-connectivity-and-default-routing)
 for supporting evidence.
 
-## 12. Implementation Progress
+## 12. Centralized NAT/PAT
+
+### Architecture
+
+HQ-R1 is the only NAT router. HQ and branch Staff/Guest traffic exits
+through HQ-R1 G0/1 using PAT overload on the simulated public address
+`203.0.113.2`. BR-R1 uses the OSPF-learned default route from HQ-R1.
+
+### NAT Interface Roles
+
+| HQ-R1 Interface | Role | Purpose |
+|---|---|---|
+| GigabitEthernet0/0.10 | Inside | HQ Staff VLAN 10 |
+| GigabitEthernet0/0.20 | Inside | HQ Guest VLAN 20 |
+| Serial0/0/0 | Inside | Primary branch WAN |
+| Serial0/0/1 | Inside | Backup branch WAN |
+| GigabitEthernet0/1 | Outside | ISP uplink |
+
+### NAT Selection Policy
+
+Standard ACL 1 selects these source networks:
+
+| Network | Wildcard Mask | Action |
+|---|---|---|
+| 10.10.10.0/24 | 0.0.0.255 | Permit |
+| 10.10.20.0/24 | 0.0.0.255 | Permit |
+| 10.20.10.0/24 | 0.0.0.255 | Permit |
+| 10.20.20.0/24 | 0.0.0.255 | Permit |
+
+Management VLAN 99 is intentionally not included in NAT selection.
+ACL 1 is used by the NAT command; it is not an interface access filter
+and does not enforce guest isolation. Guest access control will be
+implemented separately on Day 10.
+
+### PAT Configuration
+
+```cisco
+access-list 1 permit 10.10.10.0 0.0.0.255
+access-list 1 permit 10.10.20.0 0.0.0.255
+access-list 1 permit 10.20.10.0 0.0.0.255
+access-list 1 permit 10.20.20.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+```
+
+See [HQ-R1 configuration](HQ-R1.txt) for the NAT interface commands.
+
+### Observed PAT Translations
+
+| Protocol | Inside Local | Inside Global | Outside Global |
+|---|---|---|---|
+| TCP | 10.20.10.100:1025 | 203.0.113.2:1024 | 198.51.100.10:80 |
+| TCP | 10.10.10.100:1025 | 203.0.113.2:1025 | 198.51.100.10:80 |
+
+Both TCP sessions share the same outside-facing source IP with different
+translated source ports. This verifies PAT operation for both offices.
+
+### Verification Commands
+
+- `show ip nat translations`
+- `show ip nat statistics`
+- `show access-lists 1`
+- `ping 198.51.100.10` (from each Staff/Guest PC)
+- Open `http://198.51.100.10` from HQ-Staff and BR-Staff.
+
+### Implementation Status
+
+- All four Staff/Guest PCs successfully reached the simulated public server
+  using ICMP; HQ clients passed on retest.
+- Both Staff clients successfully loaded the public server's HTTP page.
+- Two simultaneous TCP translations shared the same public IP.
+- All four NAT ACL entries matched traffic.
+- Both serial interfaces are configured as NAT inside. NAT operation
+  during backup-path failover remains to be tested.
+- DNS service, guest ACL isolation and management access controls are
+  not verified by these tests.
+
+See the [Day 9 Test Results](../testing/test-results.md#day-9---natpat-implementation)
+for supporting evidence.
+
+## 13. Implementation Progress
 
 | Feature | Status |
 |---|---|
@@ -474,14 +555,17 @@ for supporting evidence.
 | Static Default Routing | Verified |
 | OSPF Default Route Advertisement | Verified |
 | Public Server IPv4 Configuration | Verified |
-| Public Server HTTP Service | OPEN |
+| Public Server HTTP Service | Verified (Day 9 retest) |
 | Public Server DNS Service | Pending |
-| NAT/PAT | Pending |
+| NAT/PAT | Verified in normal operation (Day 9) |
+| HQ and BR Staff/Guest ICMP to Public Server | Verified |
+| HQ and BR Staff HTTP to Public Server | Verified |
+| NAT/PAT over Backup WAN | Pending integration test |
 | Guest Access Control | Pending |
 | SSH Remote Management | Pending |
 | Final Security Testing | Pending |
 
-## 13. Configuration Management
+## 14. Configuration Management
 
 Configuration files are maintained using Git
 and version-controlled through GitHub.
@@ -499,7 +583,7 @@ Configuration changes should be saved on
 the simulated devices and in the Packet Tracer
 project file.
 
-## 14. Supporting Documents
+## 15. Supporting Documents
 
 - [Technical Design](../docs/technical-design.md)
 - [IP Addressing Plan](../docs/ip-addressing-plan.md)
@@ -507,7 +591,7 @@ project file.
 - [Network Test Plan](../testing/test-plan.md)
 - [Network Test Results](../testing/test-results.md)
 
-## 15. Lab Limitations
+## 16. Lab Limitations
 
 - The network operates in Cisco Packet Tracer.
 - Configuration files are documented IOS command

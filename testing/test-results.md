@@ -446,7 +446,7 @@ advertisement to the branch office.
 | D08-08 | BR-R1 | show ip route and show ip route ospf | O*E2 0.0.0.0/0 [110/1] via 10.255.0.1, S0/0/0 | PASS | [Screenshot](evidence/Week%202/Day8/day08-br-default-route.png) |
 | D08-09 | HQ-R1 | ping 198.51.100.10 | 5/5 (100%) | PASS | [Screenshot](evidence/Week%202/Day8/day08-hq-server-ping.png) |
 | D08-10 | Network topology | Visual link status | Both ISP-facing links indicate active status | PASS | [Screenshot](evidence/Week%202/Day8/day08-topology.webp) |
-| D08-11 | PUBLIC-SERVER | HTTP service and local web browser test | Application-level evidence not yet captured | OPEN | Pending capture |
+| D08-11 | PUBLIC-SERVER | HTTP service and browser test | Initially OPEN; Day 9 retest confirmed successful HTTP from both Staff PCs | PASS (Day 9 retest) | [HQ HTTP](evidence/Week%202/Day9/day09-hq-staff-http.webp), [BR HTTP](evidence/Week%202/Day9/day09-br-staff-http.webp) |
 
 ### Routing Verification
 
@@ -467,19 +467,102 @@ advertisement to the branch office.
   type 2 default route through the primary serial WAN.
 - HQ-R1 reached PUBLIC-SERVER with five of five replies.
 - The supplied topology screenshot shows the HQ-to-ISP and ISP-to-server links active.
-- HTTP service functionality and DNS service functionality have not yet been
-  demonstrated. The expected HTTP evidence filename is
-  `day08-public-server-http.png`; no link is included until the evidence exists.
+- HTTP functionality was not demonstrated on Day 8. Successful HTTP
+  access from HQ-Staff and BR-Staff on Day 9 provides equivalent
+  application-level verification. No local server browser screenshot was
+  supplied. DNS service functionality remains untested.
 - Successful router-originated pings do not prove LAN-client access or NAT/PAT functionality.
 
 ### Summary
 
 - Total tests: 11
-- Passed: 10
-- Failed: 0
-- Open: 1 (D08-11, HTTP service)
+- Day 8 initial results: 10 PASS, 0 FAIL, 1 OPEN (D08-11).
+- After Day 9 HTTP retest: 11 PASS, 0 FAIL, 0 OPEN.
 
 ISP connectivity and normal-operation default routing are verified.
-HTTP service verification remains open. NAT/PAT and LAN-client access
-will be tested in Day 9. Day 7's automatic primary path recovery
+HTTP service was subsequently verified through both Staff clients after
+PAT implementation on Day 9. Day 7's automatic primary path recovery
 incident remains open for further validation.
+
+## Day 9 - NAT/PAT Implementation
+
+### Objective
+
+Verify centralized PAT overload on HQ-R1, simulated public server
+connectivity from all four Staff/Guest PCs, and application-level HTTP
+access from both Staff PCs.
+
+### Test Results
+
+| Test ID | Device | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D09-01 | HQ-Staff | ping 198.51.100.10 | Initial 2/4 (50% loss); retest 4/4 (0% loss) | PASS | [Screenshot](evidence/Week%202/Day9/day09-hq-staff-ping.webp) |
+| D09-02 | HQ-Guest | ping 198.51.100.10 | Initial 2/4 (50% loss); retest 4/4 (0% loss) | PASS | [Screenshot](evidence/Week%202/Day9/day09-hq-guest-ping.png) |
+| D09-03 | BR-Staff | ping 198.51.100.10 | 4/4 replies (0% loss) | PASS | [Screenshot](evidence/Week%202/Day9/day09-br-staff-ping.png) |
+| D09-04 | BR-Guest | ping 198.51.100.10 | 4/4 replies (0% loss) | PASS | [Screenshot](evidence/Week%202/Day9/day09-br-guest-ping.png) |
+| D09-05 | HQ-Staff | Browse http://198.51.100.10 | Default page displayed | PASS | [Screenshot](evidence/Week%202/Day9/day09-hq-staff-http.webp) |
+| D09-06 | BR-Staff | Browse http://198.51.100.10 | Default page displayed | PASS | [Screenshot](evidence/Week%202/Day9/day09-br-staff-http.webp) |
+| D09-07 | HQ-R1 | show ip nat translations | HQ and BR TCP sessions translated to 203.0.113.2:1025 and :1024 | PASS | [Screenshot](evidence/Week%202/Day9/day09-nat-translations.png) |
+| D09-08 | HQ-R1 | show ip nat statistics | Expected interfaces; 2 dynamic extended translations; 34 hits | PASS | [Screenshot](evidence/Week%202/Day9/day09-nat-statistics.png) |
+| D09-09 | HQ-R1 | show access-lists 1 | Four permits with 18, 16, 10 and 8 matches | PASS | [Screenshot](evidence/Week%202/Day9/day09-nat-acl.png) |
+
+### Observed NAT Translations
+
+| Protocol | Inside Global | Inside Local | Outside Local | Outside Global |
+|---|---|---|---|---|
+| TCP | 203.0.113.2:1024 | 10.20.10.100:1025 | 198.51.100.10:80 | 198.51.100.10:80 |
+| TCP | 203.0.113.2:1025 | 10.10.10.100:1025 | 198.51.100.10:80 | 198.51.100.10:80 |
+
+The two HTTP connections share the same inside-global IPv4 address
+while their translated source ports distinguish the sessions.
+
+### NAT Statistics
+
+| Statistic | Observed Value |
+|---|---|
+| Total translations | 2 (0 static, 2 dynamic, 2 extended) |
+| NAT hits | 34 |
+| NAT misses | 26 |
+| Expired translations | 24 |
+| Outside interface | GigabitEthernet0/1 |
+| Inside interfaces | Serial0/0/0, Serial0/0/1, GigabitEthernet0/0.10, GigabitEthernet0/0.20 |
+
+These counters represent a point-in-time capture. NAT misses must
+not be interpreted as an ICMP packet-loss count.
+
+### NAT ACL Verification
+
+| Network | Wildcard Mask | Action | Observed Matches |
+|---|---|---|---|
+| HQ Staff (10.10.10.0/24) | 0.0.0.255 | Permit | 18 |
+| HQ Guest (10.10.20.0/24) | 0.0.0.255 | Permit | 16 |
+| BR Staff (10.20.10.0/24) | 0.0.0.255 | Permit | 10 |
+| BR Guest (10.20.20.0/24) | 0.0.0.255 | Permit | 8 |
+
+### Observations
+
+- HQ-Staff and HQ-Guest each initially received two of four replies.
+  Both retests succeeded with four of four replies and zero loss.
+  The cause of the initial timeouts was not confirmed.
+- BR-Staff and BR-Guest each received four of four replies.
+- Staff PCs at both offices successfully displayed the Public Server HTTP
+  page, resolving D08-11 through a later application-level retest.
+- The observed PAT translations demonstrate distinct TCP source ports
+  using the same global IP for HQ and BR clients.
+- NAT ACL 1 selected traffic from all four Staff/Guest subnets.
+- Both serial interfaces are NAT inside; this configuration supports
+  testing PAT on either WAN path, but actual NAT/PAT performance during
+  failover has not yet been verified.
+- Guest isolation, Management VLAN access policy and DNS functionality
+  require separate tests. The lab represents simulated Internet access.
+
+### Summary
+
+- Total tests: 9
+- Passed: 9
+- Failed: 0
+- Open: 0
+- Pass rate: 100% after retests
+
+Centralized NAT/PAT is verified for normal operation. Next stage:
+implement Guest VLAN ACL isolation while preserving required connectivity.

@@ -9,7 +9,7 @@ Network Lab.
 The test plan covers physical connectivity,
 VLAN segmentation, switch security, inter-VLAN
 routing, DHCP services, redundant WAN connectivity, OSPF,
-ISP connectivity and default routing.
+ISP connectivity, default routing and centralized NAT/PAT.
 
 ## 2. Test Environment
 
@@ -356,7 +356,7 @@ Configured DNS server address: `198.51.100.10`.
 | D08-08 | BR-R1 | show ip route and show ip route ospf | O*E2 0.0.0.0/0 via 10.255.0.1 on S0/0/0 |
 | D08-09 | HQ-R1 | ping 198.51.100.10 | 5/5 ICMP replies |
 | D08-10 | Network topology | Visual link status | Both ISP-facing links active |
-| D08-11 | PUBLIC-SERVER | HTTP service and local web browser test | HTTP enabled and default page loads |
+| D08-11 | PUBLIC-SERVER | HTTP service and browser test (local or authorized LAN client after NAT) | HTTP enabled and default page loads |
  
 ### Acceptance Criteria
 
@@ -366,8 +366,9 @@ Configured DNS server address: `198.51.100.10`.
 - HQ-R1 installs the expected static default route via ISP-R1.
 - BR-R1 learns the OSPF external type 2 default route through HQ-R1.
 - The network topology shows both ISP-facing links active.
-- The server HTTP service is enabled and a local browser successfully loads
-  the default page; record this case as OPEN until verified.
+- The server HTTP service is enabled and a browser loads the default page.
+  A successful authorized LAN-client HTTP test after NAT is accepted as
+  equivalent application-level evidence; record any later retest separately.
 
 ### Scope and Evidence
 
@@ -378,7 +379,50 @@ DNS service and default route failover need separate functional verification.
 Store screenshots in `testing/evidence/Week 2/Day8/`. Record observed
 results in [Network Test Results](test-results.md).
 
-## 13. Test Coverage Summary
+## 13. Day 9 - NAT/PAT Implementation
+
+### Objective
+
+Verify centralized PAT overload through HQ-R1 for Staff and Guest VLANs
+at both office locations. Demonstrate application-level HTTP access and
+translation of multiple inside-local addresses to one outside IP.
+
+### Test Cases
+
+| Test ID | Device | Verification | Expected Result |
+|---|---|---|---|
+| D09-01 | HQ-Staff | ping 198.51.100.10 | 4/4 replies (0% loss) |
+| D09-02 | HQ-Guest | ping 198.51.100.10 | 4/4 replies (0% loss) |
+| D09-03 | BR-Staff | ping 198.51.100.10 | 4/4 replies (0% loss) |
+| D09-04 | BR-Guest | ping 198.51.100.10 | 4/4 replies (0% loss) |
+| D09-05 | HQ-Staff | Browse http://198.51.100.10 | Public Server default page loads |
+| D09-06 | BR-Staff | Browse http://198.51.100.10 | Public Server default page loads |
+| D09-07 | HQ-R1 | show ip nat translations | Multiple inside-local addresses share 203.0.113.2 using distinct TCP ports |
+| D09-08 | HQ-R1 | show ip nat statistics | Four inside interfaces, one outside interface, active translations and NAT hits |
+| D09-09 | HQ-R1 | show access-lists 1 | All four Staff/Guest subnets permitted and matched by observed traffic |
+ 
+### Acceptance Criteria
+
+- All four Staff and Guest PCs reach PUBLIC-SERVER by ICMP with zero
+  packet loss on successful retest.
+- HQ-Staff and BR-Staff can load the HTTP page at 198.51.100.10.
+- PAT translation entries show shared global IP 203.0.113.2 and distinct
+  TCP ports for the two observed client sessions.
+- HQ-R1 G0/1 is outside; G0/0.10, G0/0.20, S0/0/0 and S0/0/1 are inside.
+- Standard ACL 1 selects all four Staff/Guest subnets.
+- NAT/PAT over the backup WAN and guest access restrictions must be
+  validated separately.
+
+### Scope and Evidence
+
+The public server and ISP are part of the simulation. These tests use
+the server IP directly, so DNS service is not tested. Management
+VLAN 99 is outside the NAT selection policy.
+
+Store screenshots in `testing/evidence/Week 2/Day9/`. Record observed
+results in [Network Test Results](test-results.md).
+
+## 14. Test Coverage Summary
 
 | Phase | Test Cases |
 |---|---|
@@ -390,9 +434,10 @@ results in [Network Test Results](test-results.md).
 | Day 6 - WAN Connectivity | 10 |
 | Day 7 - OSPF and WAN Failover | 15 |
 | Day 8 - ISP Connectivity and Default Routing | 11 |
-| Total Numbered Test Cases | 79 |
+| Day 9 - NAT/PAT Implementation | 9 |
+| Total Numbered Test Cases | 88 |
 
-## 14. Test Evidence Management
+## 15. Test Evidence Management
 
 Screenshots are stored in `testing/evidence/` and organized by week and day.
 
@@ -406,13 +451,13 @@ Actual results and test execution status are recorded in:
 
 [Network Test Results](test-results.md)
 
-## 15. Future Test Coverage
+## 16. Future Test Coverage
 
 - Outstanding DHCP functional checks.
 - Automatic primary path recovery retest (INC-002).
-- Public server HTTP and DNS service verification.
+- Public server DNS service verification.
 - Default route behavior during WAN failover.
-- NAT/PAT operation.
+- NAT/PAT operation during primary WAN failure and backup WAN use.
 - ACL enforcement.
 - SSH remote management.
 - Final end-to-end connectivity.
