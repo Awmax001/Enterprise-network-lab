@@ -54,8 +54,6 @@ ip dhcp pool BR-GUEST
  default-router 10.20.20.1
 exit
 
-end
-write memory
 
 ! ========================================
 ! Day 6 - Primary WAN Configuration
@@ -103,3 +101,24 @@ exit
 interface Serial0/0/1
  ip ospf cost 100
 exit
+
+! ========================================
+! Day 10 - Guest Network Isolation
+! ========================================
+
+ip access-list extended BR-GUEST-IN
+ permit udp any eq 68 host 255.255.255.255 eq 67
+ permit udp any eq 68 host 10.20.20.1 eq 67
+ permit icmp 10.20.20.0 0.0.0.255 host 10.20.20.1 echo
+ deny ip any 10.0.0.0 0.255.255.255
+ deny ip any 203.0.113.0 0.0.0.3
+ permit ip 10.20.20.0 0.0.0.255 any
+ deny ip any any
+exit
+
+interface GigabitEthernet0/0.20
+ ip access-group BR-GUEST-IN in
+exit
+
+end
+write memory

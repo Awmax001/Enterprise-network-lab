@@ -482,8 +482,8 @@ Standard ACL 1 selects these source networks:
 
 Management VLAN 99 is intentionally not included in NAT selection.
 ACL 1 is used by the NAT command; it is not an interface access filter
-and does not enforce guest isolation. Guest access control will be
-implemented separately on Day 10.
+and does not enforce guest isolation. Guest access control is enforced
+separately by the Day 10 inbound extended ACLs.
 
 ### PAT Configuration
 
@@ -530,7 +530,108 @@ translated source ports. This verifies PAT operation for both offices.
 See the [Day 9 Test Results](../testing/test-results.md#day-9---natpat-implementation)
 for supporting evidence.
 
-## 13. Implementation Progress
+## 13. Extended ACL and Guest Network Isolation
+
+### Security Policy
+
+Guest VLAN 20 is filtered at the first routed hop at both sites.
+The HQ and branch ACLs are applied inbound to GigabitEthernet0/0.20.
+Filtering occurs before forwarded traffic reaches the internal WAN or
+the headquarters NAT/PAT router.
+
+| Traffic from Guest VLAN 20 | Action |
+|---|---|
+| DHCP client broadcasts to 255.255.255.255:67 | Permit |
+| DHCP from port 68 to the local router gateway port 67 | Permit |
+| ICMP echo to the local Guest gateway | Permit |
+| Other IPv4 traffic to 10.0.0.0/8 (including Staff and Management) | Deny |
+| IPv4 traffic to 203.0.113.0/30 (ISP transit subnet) | Deny |
+| Traffic from the local Guest subnet to other destinations | Permit |
+| All remaining traffic | Deny |
+
+These are ordered IPv4 ACL rules. The DHCP and local gateway
+exceptions must appear before the internal-network deny. ACL 1
+remains unchanged and is used only for NAT/PAT selection.
+
+### HQ-R1 Guest ACL
+
+```cisco
+ip access-list extended HQ-GUEST-IN
+ permit udp any eq 68 host 255.255.255.255 eq 67
+ permit udp any eq 68 host 10.10.20.1 eq 67
+ permit icmp 10.10.20.0 0.0.0.255 host 10.10.20.1 echo
+ deny ip any 10.0.0.0 0.255.255.255
+ deny ip any 203.0.113.0 0.0.0.3
+ permit ip 10.10.20.0 0.0.0.255 any
+ deny ip any any
+exit
+
+interface GigabitEthernet0/0.20
+ ip access-group HQ-GUEST-IN in
+exit
+```
+
+### BR-R1 Guest ACL
+
+```cisco
+ip access-list extended BR-GUEST-IN
+ permit udp any eq 68 host 255.255.255.255 eq 67
+ permit udp any eq 68 host 10.20.20.1 eq 67
+ permit icmp 10.20.20.0 0.0.0.255 host 10.20.20.1 echo
+ deny ip any 10.0.0.0 0.255.255.255
+ deny ip any 203.0.113.0 0.0.0.3
+ permit ip 10.20.20.0 0.0.0.255 any
+ deny ip any any
+exit
+
+interface GigabitEthernet0/0.20
+ ip access-group BR-GUEST-IN in
+exit
+```
+
+### Observed ACL Match Counters
+
+| Rule | HQ-GUEST-IN | BR-GUEST-IN |
+|---|---:|---:|
+| Unicast DHCP permit | 1 | 1 |
+| Local gateway ICMP echo permit | 12 | 4 |
+| Internal network deny | 32 | 16 |
+| External traffic permit | 13 | 9 |
+| ISP transit deny | No matches displayed | No matches displayed |
+
+Counters represent the observed snapshot and may include earlier
+or repeated traffic. A DHCP ACL match does not independently prove
+a successful lease renewal.
+
+### Verification Commands
+
+HQ-R1:
+
+- `show access-lists HQ-GUEST-IN`
+- `show ip interface gigabitEthernet0/0.20`
+
+BR-R1:
+
+- `show access-lists BR-GUEST-IN`
+- `show ip interface gigabitEthernet0/0.20`
+
+### Implementation Status
+
+- HQ and BR Guest clients cannot reach the tested Staff hosts or
+  management switch addresses at either office.
+- Both Guest clients can ping their local gateway and reach the public
+  server by ICMP and HTTP. HQ Guest public-server ping passed on retest.
+- Both extended ACLs are applied inbound and have deny/permit counters.
+- Staff-to-Staff and Staff-to-public-server ICMP regression tests pass.
+- Pre-ACL baseline captures were not supplied; no baseline is fabricated.
+- DHCP renewal and explicit ISP transit deny functional tests remain OPEN.
+- This is routed IPv4 isolation, not stateful firewalling or Layer 2
+  client isolation within the same VLAN; SSH authorization is a later stage.
+
+See [Day 10 Test Results](../testing/test-results.md#day-10---extended-acl-and-guest-network-isolation)
+for observed evidence.
+
+## 14. Implementation Progress
 
 | Feature | Status |
 |---|---|
@@ -561,11 +662,14 @@ for supporting evidence.
 | HQ and BR Staff/Guest ICMP to Public Server | Verified |
 | HQ and BR Staff HTTP to Public Server | Verified |
 | NAT/PAT over Backup WAN | Pending integration test |
-| Guest Access Control | Pending |
+| Guest Access Control | Verified for tested routed Staff/Management isolation (Day 10) |
+| Guest ICMP and HTTP to Public Server | Verified |
+| Guest DHCP Renewal after ACL | OPEN |
+| Guest ISP Transit Deny Functional Test | OPEN |
 | SSH Remote Management | Pending |
 | Final Security Testing | Pending |
 
-## 14. Configuration Management
+## 15. Configuration Management
 
 Configuration files are maintained using Git
 and version-controlled through GitHub.
@@ -583,7 +687,7 @@ Configuration changes should be saved on
 the simulated devices and in the Packet Tracer
 project file.
 
-## 15. Supporting Documents
+## 16. Supporting Documents
 
 - [Technical Design](../docs/technical-design.md)
 - [IP Addressing Plan](../docs/ip-addressing-plan.md)
@@ -591,7 +695,7 @@ project file.
 - [Network Test Plan](../testing/test-plan.md)
 - [Network Test Results](../testing/test-results.md)
 
-## 16. Lab Limitations
+## 17. Lab Limitations
 
 - The network operates in Cisco Packet Tracer.
 - Configuration files are documented IOS command

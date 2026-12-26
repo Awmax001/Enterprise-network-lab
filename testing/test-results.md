@@ -566,3 +566,103 @@ not be interpreted as an ICMP packet-loss count.
 
 Centralized NAT/PAT is verified for normal operation. Next stage:
 implement Guest VLAN ACL isolation while preserving required connectivity.
+
+## Day 10 - Extended ACL and Guest Network Isolation
+
+### Objective
+
+Verify routed IPv4 Guest isolation at both office sites while
+maintaining permitted public-server access and Staff connectivity.
+
+### Test Results
+
+| Test ID | Device | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D10-01 | HQ-Guest | ping 10.10.10.100 (HQ-Staff) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-staff-deny.png) |
+| D10-02 | HQ-Guest | ping 10.20.10.100 (BR-Staff) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-staff-deny.png) |
+| D10-03 | HQ-Guest | ping 10.10.99.2 (HQ-SW1 management) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-management-deny.png) |
+| D10-04 | HQ-Guest | ping 10.20.99.2 (BR-SW1 management) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-management-deny.png) |
+| D10-05 | HQ-Guest | ping 10.10.20.1 (own gateway) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-public-ping.png) |
+| D10-06 | HQ-Guest | ping 198.51.100.10 (Public Server) | Initial 2/4 replies (50% loss); retest 4/4 (0% loss) | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-public-ping.png) |
+| D10-07 | HQ-Guest | Browse http://198.51.100.10 | Default page displayed | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-guest-http.webp) |
+| D10-08 | BR-Guest | ping 10.10.10.100 (HQ-Staff) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-staff-deny.png) |
+| D10-09 | BR-Guest | ping 10.20.10.100 (BR-Staff) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-staff-deny.png) |
+| D10-10 | BR-Guest | ping 10.10.99.2 (HQ-SW1 management) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-management-deny.png) |
+| D10-11 | BR-Guest | ping 10.20.99.2 (BR-SW1 management) | 0/4 replies; 100% loss; destination host unreachable from local gateway | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-management-deny.png) |
+| D10-12 | BR-Guest | ping 10.20.20.1 (own gateway) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-public-ping.png) |
+| D10-13 | BR-Guest | ping 198.51.100.10 (Public Server) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-public-ping.png) |
+| D10-14 | BR-Guest | Browse http://198.51.100.10 | Default page displayed | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-guest-http.webp) |
+| D10-15 | HQ-R1 | show access-lists HQ-GUEST-IN; show ip interface g0/0.20 | Correct inbound ACL; internal deny 32, gateway ICMP 12, external permit 13 matches | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-acl.png) |
+| D10-16 | BR-R1 | show access-lists BR-GUEST-IN; show ip interface g0/0.20 | Correct inbound ACL; internal deny 16, gateway ICMP 4, external permit 9 matches | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-acl.png) |
+| D10-17 | HQ-Staff | ping 10.20.10.100 (remote Staff) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-staff-regression.png) |
+| D10-18 | HQ-Staff | ping 198.51.100.10 (Public Server) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-hq-staff-regression.png) |
+| D10-19 | BR-Staff | ping 10.10.10.100 (remote Staff) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-staff-regression.png) |
+| D10-20 | BR-Staff | ping 198.51.100.10 (Public Server) | 4/4 replies; 0% loss | PASS | [Screenshot](evidence/Week%202/Day10/day10-br-staff-regression.png) |
+| D10-21 | HQ-Guest | Release/renew DHCP lease; verify IP, mask and gateway | Not yet verified; ACL shows a unicast DHCP rule match but no renewal result | OPEN | Pending capture |
+| D10-22 | BR-Guest | Release/renew DHCP lease; verify IP, mask and gateway | Not yet verified; ACL shows a unicast DHCP rule match but no renewal result | OPEN | Pending capture |
+| D10-23 | HQ-Guest | ping ISP transit addresses 203.0.113.1 and 203.0.113.2 | Rule configured; no separate functional test or match counter supplied | OPEN | Pending capture |
+| D10-24 | BR-Guest | ping ISP transit addresses 203.0.113.1 and 203.0.113.2 | Rule configured; no separate functional test or match counter supplied | OPEN | Pending capture |
+
+### Access Policy Verification
+
+| Source | HQ Staff | BR Staff | HQ Management | BR Management | Local Gateway | Public Server ICMP | Public Server HTTP |
+|---|---|---|---|---|---|---|---|
+| HQ-Guest | DENY | DENY | DENY | DENY | PERMIT | PERMIT (retest) | PERMIT |
+| BR-Guest | DENY | DENY | DENY | DENY | PERMIT | PERMIT | PERMIT |
+
+DENY and PERMIT describe the observed outcomes for the tested
+destinations. All eight prohibited ICMP tests produced 100% packet
+loss and destination-unreachable messages from the local gateway.
+
+### ACL Verification
+
+| Router | Interface | Applied Inbound ACL | Status |
+|---|---|---|---|
+| HQ-R1 | GigabitEthernet0/0.20 | HQ-GUEST-IN | up/up |
+| BR-R1 | GigabitEthernet0/0.20 | BR-GUEST-IN | up/up |
+
+| Rule | HQ-R1 Matches | BR-R1 Matches |
+|---|---:|---:|
+| Permit unicast DHCP to local gateway | 1 | 1 |
+| Permit ICMP echo to local gateway | 12 | 4 |
+| Deny internal 10.0.0.0/8 | 32 | 16 |
+| Permit external traffic from local Guest subnet | 13 | 9 |
+| Deny ISP transit 203.0.113.0/30 | Not displayed | Not displayed |
+
+Counters are cumulative at capture time, not packet totals assigned
+to a particular test run.
+
+### Observations
+
+- Both Guest hosts were denied access to the tested local and remote
+  Staff and management switch IPs. Inbound ACL bindings and internal
+  deny match counters support the observed filtering behavior.
+- Both Guest hosts received four of four replies from their local gateway.
+- HQ-Guest initially received two of four Public Server ping replies.
+  Its retest received four of four replies (0% loss); the cause of
+  the initial timeout was not established.
+- BR-Guest reached the Public Server with four of four replies.
+- Both Guest browsers loaded the Public Server page over HTTP.
+- Staff-to-Staff and Staff-to-Public Server pings succeeded in both
+  directions, confirming the tested traffic was not disrupted.
+- Twelve post-ACL evidence images were supplied. The two optional
+  before-ACL captures were not supplied; no before/after baseline
+  comparison can be claimed.
+- Both DHCP unicast permit rules had a match, but a fresh lease or
+  successful DHCP renewal was not demonstrated. The ISP transit deny
+  rules were present, but no direct ISP transit ping test was supplied.
+- Guest isolation within the same VLAN, IPv6, SSH restrictions and
+  NAT/PAT during WAN failover are outside the verified scope.
+
+### Summary
+
+- Total tests: 24
+- Passed: 20
+- Failed: 0
+- Open: 4 (two DHCP renewal tests and two ISP transit deny tests)
+- Post-ACL evidence images: 12
+
+All executed Guest-isolation and Staff regression test cases passed,
+including expected denials. Further DHCP and transit-address functional
+verification remains OPEN. Next stage: SSH remote management and
+management-plane access control.

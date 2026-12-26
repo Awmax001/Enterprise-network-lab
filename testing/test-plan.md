@@ -9,7 +9,7 @@ Network Lab.
 The test plan covers physical connectivity,
 VLAN segmentation, switch security, inter-VLAN
 routing, DHCP services, redundant WAN connectivity, OSPF,
-ISP connectivity, default routing and centralized NAT/PAT.
+ISP connectivity, default routing, centralized NAT/PAT and guest access control.
 
 ## 2. Test Environment
 
@@ -422,7 +422,73 @@ VLAN 99 is outside the NAT selection policy.
 Store screenshots in `testing/evidence/Week 2/Day9/`. Record observed
 results in [Network Test Results](test-results.md).
 
-## 14. Test Coverage Summary
+## 14. Day 10 - Extended ACL and Guest Network Isolation
+
+### Objective
+
+Enforce routed IPv4 separation of Guest VLAN 20 from Staff and
+Management networks at both locations while preserving local gateway
+ping, DHCP, permitted external access and Staff connectivity.
+
+### Test Cases
+
+| Test ID | Device | Verification | Expected Result |
+|---|---|---|---|
+| D10-01 | HQ-Guest | ping 10.10.10.100 (HQ-Staff) | Denied; 0/4 echo replies |
+| D10-02 | HQ-Guest | ping 10.20.10.100 (BR-Staff) | Denied; 0/4 echo replies |
+| D10-03 | HQ-Guest | ping 10.10.99.2 (HQ-SW1 management) | Denied; 0/4 echo replies |
+| D10-04 | HQ-Guest | ping 10.20.99.2 (BR-SW1 management) | Denied; 0/4 echo replies |
+| D10-05 | HQ-Guest | ping 10.10.20.1 (own gateway) | 4/4 replies |
+| D10-06 | HQ-Guest | ping 198.51.100.10 (Public Server) | 4/4 replies |
+| D10-07 | HQ-Guest | Browse http://198.51.100.10 | Default page loads |
+| D10-08 | BR-Guest | ping 10.10.10.100 (HQ-Staff) | Denied; 0/4 echo replies |
+| D10-09 | BR-Guest | ping 10.20.10.100 (BR-Staff) | Denied; 0/4 echo replies |
+| D10-10 | BR-Guest | ping 10.10.99.2 (HQ-SW1 management) | Denied; 0/4 echo replies |
+| D10-11 | BR-Guest | ping 10.20.99.2 (BR-SW1 management) | Denied; 0/4 echo replies |
+| D10-12 | BR-Guest | ping 10.20.20.1 (own gateway) | 4/4 replies |
+| D10-13 | BR-Guest | ping 198.51.100.10 (Public Server) | 4/4 replies |
+| D10-14 | BR-Guest | Browse http://198.51.100.10 | Default page loads |
+| D10-15 | HQ-R1 | show access-lists HQ-GUEST-IN; show ip interface g0/0.20 | Correct rules, hit counters and inbound binding |
+| D10-16 | BR-R1 | show access-lists BR-GUEST-IN; show ip interface g0/0.20 | Correct rules, hit counters and inbound binding |
+| D10-17 | HQ-Staff | ping 10.20.10.100 (remote Staff) | 4/4 replies |
+| D10-18 | HQ-Staff | ping 198.51.100.10 (Public Server) | 4/4 replies |
+| D10-19 | BR-Staff | ping 10.10.10.100 (remote Staff) | 4/4 replies |
+| D10-20 | BR-Staff | ping 198.51.100.10 (Public Server) | 4/4 replies |
+| D10-21 | HQ-Guest | Release/renew DHCP lease; verify IP, mask and gateway | Valid 10.10.20.0/24 lease and gateway 10.10.20.1 |
+| D10-22 | BR-Guest | Release/renew DHCP lease; verify IP, mask and gateway | Valid 10.20.20.0/24 lease and gateway 10.20.20.1 |
+| D10-23 | HQ-Guest | ping ISP transit addresses 203.0.113.1 and 203.0.113.2 | Both destinations denied |
+| D10-24 | BR-Guest | ping ISP transit addresses 203.0.113.1 and 203.0.113.2 | Both destinations denied |
+
+### Acceptance Criteria
+
+- HQ and BR Guests receive no ICMP echo replies from either Staff
+  host or either management switch IP.
+- Guests can ping their own default gateway and the simulated public server.
+- Both Guest clients load the public server HTTP page.
+- Both extended ACLs are correctly attached inbound on G0/0.20 and
+  demonstrate deny and permit matches.
+- Both Staff clients retain inter-site and public-server ICMP access.
+- Both Guest DHCP clients can obtain a valid new lease after ACL activation.
+- Guest traffic to the two ISP transit IPs is denied.
+
+A blocked ping is a PASS when denial is the expected result. A
+failed positive-connectivity test requires retest and recorded findings.
+
+### Scope and Evidence
+
+The initial before-ACL baseline captures are recommended for comparison
+but are not numbered test cases. If not captured, record the limitation
+without removing an active policy solely to create evidence.
+
+Test the two DHCP renewals and ISP transit-address denies separately;
+a configured ACL or an unrelated hit counter is not conclusive proof
+of these functional results. The policy does not isolate same-VLAN
+Layer 2 communication and does not test IPv6 traffic.
+
+Store screenshots in `testing/evidence/Week 2/Day10/`. Record observed
+results in [Network Test Results](test-results.md).
+
+## 15. Test Coverage Summary
 
 | Phase | Test Cases |
 |---|---|
@@ -435,9 +501,10 @@ results in [Network Test Results](test-results.md).
 | Day 7 - OSPF and WAN Failover | 15 |
 | Day 8 - ISP Connectivity and Default Routing | 11 |
 | Day 9 - NAT/PAT Implementation | 9 |
-| Total Numbered Test Cases | 88 |
+| Day 10 - Extended ACL and Guest Network Isolation | 24 |
+| Total Numbered Test Cases | 112 |
 
-## 15. Test Evidence Management
+## 16. Test Evidence Management
 
 Screenshots are stored in `testing/evidence/` and organized by week and day.
 
@@ -451,13 +518,14 @@ Actual results and test execution status are recorded in:
 
 [Network Test Results](test-results.md)
 
-## 16. Future Test Coverage
+## 17. Future Test Coverage
 
 - Outstanding DHCP functional checks.
 - Automatic primary path recovery retest (INC-002).
 - Public server DNS service verification.
 - Default route behavior during WAN failover.
 - NAT/PAT operation during primary WAN failure and backup WAN use.
-- ACL enforcement.
+- Guest DHCP renewals and ISP transit deny retests (Day 10 OPEN items).
+- Additional ACL enforcement and management security regression tests.
 - SSH remote management.
 - Final end-to-end connectivity.
