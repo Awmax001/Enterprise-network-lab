@@ -666,3 +666,242 @@ All executed Guest-isolation and Staff regression test cases passed,
 including expected denials. Further DHCP and transit-address functional
 verification remains OPEN. Next stage: SSH remote management and
 management-plane access control.
+
+## Day 11 - SSH Remote Management
+
+### Objective
+
+Verify secure remote administration of HQ-R1, BR-R1, HQ-SW1 and
+BR-SW1 through SSH version 2; test authorized and unauthorized client
+access and denial of interactive Telnet sessions.
+
+### Test Results
+
+| Test ID | Device / Source | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D11-01 | HQ-R1 | show ip ssh; show access-lists 15 | SSH 2.0 enabled; ACL permit hits 7 (HQ), 2 (BR); deny hits 16 | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-router-ssh.webp) |
+| D11-02 | BR-R1 | show ip ssh; show access-lists 15 | SSH 2.0 enabled; ACL permit hits 2 (HQ), 2 (BR); deny hits 32 | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-router-ssh.webp) |
+| D11-03 | HQ-SW1 | show ip ssh; show access-lists 15 | SSH 2.0 enabled; ACL permit hits 3 (HQ), 2 (BR); deny hits 15 | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-switch-ssh.webp) |
+| D11-04 | BR-SW1 | show ip ssh; show access-lists 15 | SSH 2.0 enabled; ACL permit hits 2 (HQ), 2 (BR); deny hits 32 | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-switch-ssh.webp) |
+| D11-05 | HQ-Admin | ssh -l netadmin 10.10.99.1 (HQ-R1) | Initial login rejected; subsequent authenticated session reached HQ-R1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-admin-local-ssh.webp) |
+| D11-06 | HQ-Admin | ssh -l netadmin 10.20.99.1 (BR-R1) | Authenticated session reached BR-R1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-admin-remote-ssh.webp) |
+| D11-07 | HQ-Admin | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Authenticated session reached HQ-SW1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-admin-local-ssh.webp) |
+| D11-08 | HQ-Admin | ssh -l netadmin 10.20.99.2 (BR-SW1) | Authenticated session reached BR-SW1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-admin-remote-ssh.webp) |
+| D11-09 | BR-Admin | ssh -l netadmin 10.10.99.1 (HQ-R1) | Authenticated session reached HQ-R1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-admin-remote-ssh.webp) |
+| D11-10 | BR-Admin | ssh -l netadmin 10.20.99.1 (BR-R1) | Initial login rejected; subsequent authenticated session reached BR-R1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-admin-local-ssh.webp) |
+| D11-11 | BR-Admin | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Authenticated session reached HQ-SW1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-admin-remote-ssh.webp) |
+| D11-12 | BR-Admin | ssh -l netadmin 10.20.99.2 (BR-SW1) | Initial login rejected; subsequent authenticated session reached BR-SW1# | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-admin-local-ssh.webp) |
+| D11-13 | HQ-Staff | ssh -l netadmin 10.10.99.1 (local Router) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-staff-ssh-deny.webp) |
+| D11-14 | HQ-Staff | ssh -l netadmin 10.10.99.2 (local Switch) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-staff-ssh-deny.webp) |
+| D11-15 | BR-Staff | ssh -l netadmin 10.20.99.1 (local Router) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-staff-ssh-deny.webp) |
+| D11-16 | BR-Staff | ssh -l netadmin 10.20.99.2 (local Switch) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-staff-ssh-deny.webp) |
+| D11-17 | HQ-Admin | telnet 10.10.99.1 | TCP connection opened, then immediately closed by remote host; no login prompt or CLI | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-telnet-deny.webp) |
+| D11-18 | HQ-Admin | telnet 10.10.99.2 | TCP connection opened, then immediately closed by remote host; no login prompt or CLI | PASS | [Screenshot](evidence/Week%202/Day11/day11-hq-telnet-deny.webp) |
+| D11-19 | BR-Admin | telnet 10.20.99.1 | TCP connection opened, then immediately closed by remote host; no login prompt or CLI | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-telnet-deny%281%29.webp) |
+| D11-20 | BR-Admin | telnet 10.20.99.2 | TCP connection opened, then immediately closed by remote host; no login prompt or CLI | PASS | [Screenshot](evidence/Week%202/Day11/day11-br-telnet-deny%281%29.webp) |
+| D11-21 | HQ-R1 | Inspect all VTY ranges in running configuration | Direct VTY configuration capture not supplied; functional SSH and denial tests passed | OPEN | Pending capture |
+| D11-22 | BR-R1 | Inspect all VTY ranges in running configuration | Direct VTY configuration capture not supplied; functional SSH and denial tests passed | OPEN | Pending capture |
+| D11-23 | HQ-SW1 | Inspect all VTY ranges in running configuration | Direct VTY configuration capture not supplied; functional SSH and denial tests passed | OPEN | Pending capture |
+| D11-24 | BR-SW1 | Inspect all VTY ranges in running configuration | Direct VTY configuration capture not supplied; functional SSH and denial tests passed | OPEN | Pending capture |
+
+### SSH Version and ACL Validation
+
+All four devices reported SSH enabled, version 2.0, authentication
+timeout 120 seconds and three retries.
+
+| Device | HQ-Admin permit matches | BR-Admin permit matches | Deny any matches |
+|---|---:|---:|---:|
+| HQ-R1 | 7 | 2 | 16 |
+| BR-R1 | 2 | 2 | 32 |
+| HQ-SW1 | 3 | 2 | 15 |
+| BR-SW1 | 2 | 2 | 32 |
+
+### Management Access Matrix
+
+| Source | HQ-R1 SSH | HQ-SW1 SSH | BR-R1 SSH | BR-SW1 SSH |
+|---|---|---|---|---|
+| HQ-Admin | PERMIT | PERMIT | PERMIT | PERMIT |
+| BR-Admin | PERMIT | PERMIT | PERMIT | PERMIT |
+| HQ-Staff | DENY | DENY | Not tested | Not tested |
+| BR-Staff | Not tested | Not tested | DENY | DENY |
+
+### Observations
+
+- Both administrator PCs successfully authenticated and reached
+  the privileged CLI of all four devices. Some attempts initially
+  returned `Login invalid` and then authenticated successfully;
+  no credentials are recorded here.
+- The four local Staff connection attempts returned
+  `Connection refused by remote host`. ACL 15 has deny-any
+  matches on every managed device.
+- From HQ-Admin and BR-Admin, the two local Telnet attempts per PC
+  opened a connection briefly, then the remote host closed it
+  without presenting a login prompt or CLI. The tested interactive
+  Telnet access was denied, but TCP port filtering was not verified.
+- The first BR Telnet capture showed attempts originating on HQ-SW1
+  while BR-Admin still had an active SSH session. It was not accepted
+  as a BR-Admin functional test. The corrected capture
+  [BR-Admin Telnet retest](evidence/Week%202/Day11/day11-br-telnet-deny%281%29.webp)
+  shows exiting to the PC command prompt and both attempts being
+  closed by the branch devices.
+- Direct VTY running-configuration captures were not supplied;
+  four inspections remain OPEN despite the successful functional
+  tests. Exact RSA modulus and SSH inactivity timeout behavior were
+  not verified by the supplied images.
+- This evidence does not include explicit cross-site Staff denials
+  or Guest SSH denial tests. No conclusions about production-grade
+  management-plane security or network-layer Telnet port filtering
+  are drawn from the lab.
+
+### Summary
+
+- Total tests: 24
+- Passed: 20
+- Failed: 0
+- Open: 4 (direct VTY configuration inspection on four managed devices)
+- Accepted evidence images: 12
+
+All executed Day 11 functional SSH and Telnet tests passed.
+The next stage is network security hardening and integration
+verification.
+
+
+## Day 12 - Network Security Hardening
+
+### Objective
+
+Verify active-port restrictions, parking VLAN 999, sticky MAC
+learning and enforcement, Guest connectivity recovery, SSH
+authentication tuning and local console protection.
+
+### Test Results
+
+| Test ID | Device / Source | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D12-01 | HQ-SW1 | show interfaces status | Fa0/2-8, Fa0/10-16, Fa0/18-24 and Gi0/2 disabled; Fa0/1, Fa0/9, Fa0/17 and Gi0/1 connected | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-unused-ports%281%29.png) |
+| D12-02 | BR-SW1 | show interfaces status | Fa0/2-8, Fa0/10-16, Fa0/18-24 and Gi0/2 disabled; Fa0/1, Fa0/9, Fa0/17 and Gi0/1 connected | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-unused-ports%281%29.png) |
+| D12-03 | HQ-SW1 | show vlan brief | Fa0/1 in VLAN 10; Fa0/9 in VLAN 20; Fa0/17 in VLAN 99; all 22 unused ports in VLAN 999 | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-vlan999%281%29.png) |
+| D12-04 | BR-SW1 | show vlan brief | Fa0/1 in VLAN 10; Fa0/9 in VLAN 20; Fa0/17 in VLAN 99; all 22 unused ports in VLAN 999 | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-vlan999%281%29.png) |
+| D12-05 | HQ-SW1 | show port-security; show port-security address; show port-security interface fa0/9 | Fa0/1, Fa0/9 and Fa0/17 each MaxSecureAddr=1, CurrentAddr=1, restrict; three SecureSticky entries; initial count 0 | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-port-security-sticky.png) |
+| D12-06 | BR-SW1 | show port-security; show port-security address; show port-security interface fa0/9 | Fa0/1, Fa0/9 and Fa0/17 each MaxSecureAddr=1, CurrentAddr=1, restrict; three SecureSticky entries; initial count 0 | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-port-security-sticky.png) |
+| D12-07 | PC-TEST (HQ) | Ping 10.10.20.1 from temporary replacement on Fa0/9 | 4 sent, 0 received (100% loss) | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-unauthorized-pc.webp) |
+| D12-08 | PC-TEST (BR) | Ping 10.20.20.1 from temporary replacement on Fa0/9 | 4 sent, 0 received (100% loss) | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-unauthorized-pc.webp) |
+| D12-09 | HQ-SW1 | show port-security interface fa0/9 after unauthorized traffic | Restrict; Secure-up; sticky count 1; violation count 5; log reports MAC 0002.4A5D.D036 | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-port-security-violation-test.png) |
+| D12-10 | BR-SW1 | show port-security interface fa0/9 after unauthorized traffic | Restrict; Secure-up; sticky count 1; violation count 5; log reports MAC 0002.4A5D.D036 | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-port-security-violation-test.png) |
+| D12-11 | HQ-Guest | Reconnect original PC; ping 10.10.20.1 and 198.51.100.10 | Gateway 4/4 and external server 4/4 (0% loss each) | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-guest-post-violation.png) |
+| D12-12 | BR-Guest | Reconnect original PC; ping 10.20.20.1 and 198.51.100.10 | Gateway 4/4 and external server 4/4 (0% loss each) | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-guest-post-violation.png) |
+| D12-13 | HQ-R1 | show ip ssh | SSH enabled version 2.0; 60 seconds; 2 retries | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-router-hardening.webp) |
+| D12-14 | BR-R1 | show ip ssh | SSH enabled version 2.0; 60 seconds; 2 retries | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-router-hardening.webp) |
+| D12-15 | HQ-SW1 | show ip ssh | SSH enabled version 2.0; 60 seconds; 2 retries | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-switch-hardening%281%29.webp) |
+| D12-16 | BR-SW1 | show ip ssh | SSH enabled version 2.0; 60 seconds; 2 retries | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-switch-hardening%281%29.webp) |
+| D12-17 | HQ-R1 | show running-config (line con 0) | Direct console line capture pending; login successful | OPEN | Pending: day12-hq-router-console-security.png |
+| D12-18 | BR-R1 | show running-config (line con 0) | All three commands present | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-console-login.webp) |
+| D12-19 | HQ-SW1 | show running-config (line con 0) | All three commands present | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-switch-console-login.webp) |
+| D12-20 | BR-SW1 | show running-config (line con 0) | All three commands present | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-switch-console-login.webp) |
+| D12-21 | HQ-R1 | Exit console; reauthenticate as netadmin | Login initially rejected; successful retry reached HQ-R1# | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-console-login.webp) |
+| D12-22 | BR-R1 | Exit console; reauthenticate as netadmin | netadmin authenticated; reached BR-R1# | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-console-login.webp) |
+| D12-23 | HQ-SW1 | Exit console; reauthenticate as netadmin | netadmin authenticated; reached HQ-SW1> | PASS | [Screenshot](evidence/Week%202/Day12/day12-hq-switch-console-login.webp) |
+| D12-24 | BR-SW1 | Exit console; reauthenticate as netadmin | netadmin authenticated; reached BR-SW1> | PASS | [Screenshot](evidence/Week%202/Day12/day12-br-switch-console-login.webp) |
+| D12-25 | HQ-R1 | Leave authenticated console idle for 5 minutes; verify logout | Timed inactivity test not performed | OPEN | Pending timed capture |
+| D12-26 | BR-R1 | Leave authenticated console idle for 5 minutes; verify logout | Timed inactivity test not performed | OPEN | Pending timed capture |
+| D12-27 | HQ-SW1 | Leave authenticated console idle for 5 minutes; verify logout | Timed inactivity test not performed | OPEN | Pending timed capture |
+| D12-28 | BR-SW1 | Leave authenticated console idle for 5 minutes; verify logout | Timed inactivity test not performed | OPEN | Pending timed capture |
+
+### Switch Security and Endpoint Recovery
+
+| Device | Staff sticky MAC (Fa0/1) | Guest sticky MAC (Fa0/9) | Admin sticky MAC (Fa0/17) | Guest violation count |
+|---|---|---|---|---:|
+| HQ-SW1 | 0030.F216.B1B4 | 00E0.8F1D.CEB7 | 000D.BD1E.2244 | 5 |
+| BR-SW1 | 0002.167D.38B6 | 0003.E468.3785 | 0000.0CA5.E401 | 5 |
+
+| Verification | HQ | Branch |
+|---|---|---|
+| Unused ports disabled in VLAN 999 | 22 | 22 |
+| Sticky MAC entries before violation | 3 | 3 |
+| Violation count before test | 0 | 0 |
+| Unauthorized PC gateway echo replies | 0/4 | 0/4 |
+| Violation mode / port state | Restrict / Secure-up | Restrict / Secure-up |
+| Authorized Guest gateway echo replies after recovery | 4/4 | 4/4 |
+| Authorized Guest external-server echo replies after recovery | 4/4 | 4/4 |
+
+Violation counter values are simulator snapshots of detected
+violations, not counts of lost ICMP echo packets.
+
+### Management Hardening
+
+| Device | SSH Version | Authentication Timeout | Retries | Console Config | Console Login | Timed Idle Logout |
+|---|---|---|---|---|---|---|
+| HQ-R1 | 2.0 | 60 s | 2 | OPEN | PASS (#) | OPEN |
+| BR-R1 | 2.0 | 60 s | 2 | PASS | PASS (#) | OPEN |
+| HQ-SW1 | 2.0 | 60 s | 2 | PASS | PASS (>) | OPEN |
+| BR-SW1 | 2.0 | 60 s | 2 | PASS | PASS (>) | OPEN |
+
+The observed login prompt level differs between the routers and
+switches. Successful user EXEC login is sufficient for local
+authentication verification; it does not prove privilege level 15.
+
+### Retest History and Observations
+
+- Initial captures still showed reserved Staff/Guest ports enabled,
+  port security on Fa0/1 only, or the old SSH settings (120 seconds,
+  three retries). The corrected captures show all unused ports
+  disabled in VLAN 999, all three active access ports secured,
+  and new SSH parameters on all four devices.
+- After configuring port security, some Guest/Admin ports initially
+  showed zero learned MAC addresses. These partial captures did
+  not prove sticky enforcement. Traffic from the original clients
+  produced one learned SecureSticky address on each of the six
+  active access ports before controlled violation testing.
+- Both Guest negative tests generated security violation logs
+  with unauthorized MAC 0002.4A5D.D036 on Fa0/9. The port remained
+  Secure-up in restrict mode, and the subsequent legitimate
+  Guest traffic returned successfully. No shutdown-mode recovery
+  or sticky reset was needed for the demonstrated behavior.
+- Initially HQ-R1 rejected console authentication. A later image
+  shows the authorized account successfully reaching HQ-R1#.
+  The exact cause of the earlier login rejection is not confirmed.
+- BR-R1 and both switches show the console line commands and a
+  successful login in the same screenshot. HQ-R1 login is verified
+  but its separate console line configuration capture is pending.
+- SSH parameter verification does not establish actual authentication
+  timer enforcement, post-change SSH access from all clients, or
+  five-minute console session expiration. No timed idle test was
+  provided. Direct VTY inspection, RSA key size and prior OPEN
+  results remain unresolved from earlier days.
+- Day 12 did not test BPDU Guard against an actual incoming BPDU,
+  MAC spoofing, same-VLAN Guest isolation, IPv6, or security under
+  WAN failover. Final integration testing is still required.
+- Configuration persistence after all Day 12 changes and final .pkt
+  save were requested, but not independently verified here.
+
+### Evidence File Mapping
+
+The evidence table refers to the actual submitted retest filenames,
+including `.webp` extensions and `(1)` suffixes where applicable.
+The final sticky-MAC screenshots were supplied with timestamped
+filenames; save/rename the final HQ and BR images as
+`day12-hq-port-security-sticky.png` and
+`day12-br-port-security-sticky.png`, respectively. The original HQ
+and BR files were named `Screenshot 2026-12-28 012223(1).png`
+and `Screenshot 2026-12-28 012338(1).png`, respectively.
+Earlier port-security captures with zero learned Guest/Admin MACs
+and earlier violation captures with zero violations are not the
+final accepted enforcement evidence.
+
+All link paths assume the captures are copied into
+`testing/evidence/Week 2/Day12/` in the user's Git repository;
+this documentation package does not embed the image files.
+
+### Summary
+
+- Total tests: 28
+- Passed: 23
+- Failed (final outcome): 0
+- Open: 5 (HQ-R1 console line inspection and four timed console idle logout tests)
+- Cumulative planned numbered test cases through Day 12: 164
+
+All executed Day 12 tests passed on their final attempt. Layer 2
+hardening, controlled Guest violation/recovery, SSH parameter
+settings and authorized console authentication are demonstrated.
+The five explicit OPEN items and earlier integration gaps must
+remain visible; do not describe the whole lab as fully verified.

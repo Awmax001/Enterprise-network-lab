@@ -58,12 +58,18 @@ HQ-SW1 and BR-SW1.
 
 | Interface | Mode | VLAN | Purpose |
 |---|---|---|---|
-| Fa0/1-8 | Access | 10 | Staff devices |
-| Fa0/9-16 | Access | 20 | Guest devices |
+| Fa0/1 | Access | 10 | Staff device |
+| Fa0/2-8 | Access | 999 | Unused and disabled |
+| Fa0/9 | Access | 20 | Guest device |
+| Fa0/10-16 | Access | 999 | Unused and disabled |
 | Fa0/17 | Access | 99 | Management devices |
 | Fa0/18-24 | Access | 999 | Unused and disabled |
 | Gi0/1 | Trunk | 10,20,99,999 | Router uplink |
 | Gi0/2 | Access | 999 | Unused and disabled |
+
+The above assignments reflect the Day 12 hardened state. Earlier
+Staff/Guest access ranges were initial allocations, not the current
+enabled-port inventory. There are 22 disabled ports per switch.
 
 ### Trunk Configuration
 
@@ -103,19 +109,22 @@ unused access ports.
 
 | Interface | PortFast | BPDU Guard |
 |---|---|---|
-| Fa0/1-8 | Enabled | Enabled |
-| Fa0/9-16 | Enabled | Enabled |
+| Fa0/1 | Enabled | Enabled |
+| Fa0/9 | Enabled | Enabled |
 | Fa0/17 | Enabled | Enabled |
 | Gi0/1 | Disabled | Disabled |
 
-PortFast and BPDU Guard are configured on
-client-facing access ports.
+PortFast and BPDU Guard are intended on active client-facing
+access ports; direct inspection and an actual BPDU Guard violation
+test are separate from the Day 12 port-security tests.
+Unused parking ports are administratively disabled; their residual
+STP settings were not inspected.
 
 ### Port Security Policy
 
 | Parameter | Configuration |
 |---|---|
-| Interface | FastEthernet0/1 |
+| Interfaces | Fa0/1, Fa0/9 and Fa0/17 (both switches) |
 | Maximum MAC Addresses | 1 |
 | MAC Learning | Sticky |
 | Violation Mode | Restrict |
@@ -130,7 +139,8 @@ while maintaining the interface state.
 - show interfaces trunk
 - show interfaces status
 - show port-security
-- show port-security interface fastEthernet0/1
+- show port-security address
+- show port-security interface fastEthernet0/9
 - show spanning-tree interface fastEthernet0/1 detail
 
 Configuration status and functional security
@@ -631,7 +641,209 @@ BR-R1:
 See [Day 10 Test Results](../testing/test-results.md#day-10---extended-acl-and-guest-network-isolation)
 for observed evidence.
 
-## 14. Implementation Progress
+## 14. SSH Remote Management
+
+### Management Access Policy
+
+| Device | Management IPv4 Address |
+|---|---|
+| HQ-R1 | 10.10.99.1 |
+| HQ-SW1 | 10.10.99.2 |
+| BR-R1 | 10.20.99.1 |
+| BR-SW1 | 10.20.99.2 |
+
+Both authorized administrator PCs are in their site's VLAN 99:
+`10.10.99.10` (HQ-Admin) and `10.20.99.10` (BR-Admin).
+The intended VTY policy permits only those source addresses and SSH.
+The simulated ISP router is outside the enterprise management scope.
+
+| Source / Service | Intended Access |
+|---|---|
+| HQ-Admin and BR-Admin with valid credentials | Permit SSH |
+| Other IPv4 source addresses (including Staff and Guest) | Deny VTY access |
+| Telnet, including from authorized Admin PCs | Deny |
+
+ACL 15 is a standard VTY access list, distinct from NAT ACL 1 and the
+inbound extended Guest ACLs. Source IP filtering is not a substitute
+for individual authentication or a production firewall.
+
+### Configuration Template
+
+The following commands document the intended policy for HQ-R1,
+BR-R1, HQ-SW1 and BR-SW1. Replace the secret placeholder before entering
+the commands. RSA generation is interactive; select 2048 bits if supported
+by the simulator and verify the resulting key on the device. Apply the VTY
+settings to all existing VTY ranges (adapt the range if necessary).
+
+```cisco
+ip domain-name enterprise.lab
+! Replace placeholder with a unique local lab secret before executing.
+username netadmin privilege 15 secret REPLACE_WITH_UNIQUE_LAB_SECRET
+! Interactive RSA generation: specify 2048 bits if supported.
+! Verify key size on the actual device; avoid regenerating an existing key unnecessarily.
+crypto key generate rsa
+ip ssh version 2
+! Day 12 supersedes the initial SSH authentication settings.
+ip ssh time-out 60
+ip ssh authentication-retries 2
+
+access-list 15 permit host 10.10.99.10
+access-list 15 permit host 10.20.99.10
+access-list 15 deny any
+
+! Apply this policy to every existing VTY range on the target device.
+line vty 0 15
+ login local
+ transport input ssh
+ access-class 15 in
+ exec-timeout 5 0
+exit
+```
+
+The actual credential, password hash and private key are intentionally
+omitted. Do not paste the placeholder as a real credential or publish
+credentials in screenshots. The configuration files are reproducible
+command templates, not audited running-config exports.
+
+### Observed SSH and ACL Status
+
+At the Day 11 baseline, all four devices reported SSH version 2.0,
+authentication timeout 120 seconds and three retries. Day 12
+subsequently verified version 2.0, authentication timeout 60 seconds
+and two retries on all four devices (see Section 15). Authentication
+timeout is not the same as VTY inactivity timeout.
+
+| Device | HQ-Admin permit matches | BR-Admin permit matches | Deny any matches |
+|---|---:|---:|---:|
+| HQ-R1 | 7 | 2 | 16 |
+| BR-R1 | 2 | 2 | 32 |
+| HQ-SW1 | 3 | 2 | 15 |
+| BR-SW1 | 2 | 2 | 32 |
+
+Counters are cumulative snapshots and are not counts of SSH sessions.
+
+### Verification Commands
+
+- `show ip ssh`
+- `show access-lists 15`
+- Inspect all `line vty` sections of `show running-config` locally
+  (capture only VTY lines, without secrets or password hashes).
+- From authorized Admin PCs: `ssh -l netadmin <management-ip>`.
+- From Staff PCs: attempt SSH to the local router and switch.
+- From authorized Admin PCs: attempt Telnet to the local router and switch.
+
+### Implementation Status
+
+- Both Admin PCs reached all four managed devices through SSH.
+- Four Staff SSH attempts (local router and switch at each office)
+  were refused.
+- Four Telnet attempts from the corresponding Admin PCs ended without
+  an interactive session. A TCP connection briefly opened and was
+  then immediately closed; this is not proof that TCP port 23 was
+  filtered at the network layer.
+- The BR Telnet test was repeated from BR-Admin's local command
+  prompt; the earlier attempt originated inside an SSH session on HQ-SW1.
+- Direct evidence for all VTY settings and the RSA modulus was not
+  supplied; the VTY configuration inspections remain OPEN.
+- Guest-to-SSH negative tests, remote Staff negative tests and session
+  timeout behavior are additional integration checks.
+
+See [Day 11 Test Results](../testing/test-results.md#day-11---ssh-remote-management)
+for supporting evidence.
+
+## 15. Day 12 - Network Security Hardening
+
+### Layer 2 Hardening
+
+On HQ-SW1 and BR-SW1, only Fa0/1 (STAFF), Fa0/9 (GUEST),
+Fa0/17 (MANAGEMENT) and Gi0/1 (router trunk) are assigned for
+active connections. All 22 remaining access ports per switch are
+assigned to parking VLAN 999 and administratively disabled.
+
+Each active client-facing port has a maximum of one MAC address,
+sticky learning and restrict violation mode. The original connected
+clients were allowed to generate traffic before the negative test.
+
+| Device | Fa0/1 (VLAN 10) | Fa0/9 (VLAN 20) | Fa0/17 (VLAN 99) |
+|---|---|---|---|
+| HQ-SW1 | 0030.F216.B1B4 | 00E0.8F1D.CEB7 | 000D.BD1E.2244 |
+| BR-SW1 | 0002.167D.38B6 | 0003.E468.3785 | 0000.0CA5.E401 |
+
+These are observed simulator MAC addresses, not portable static
+configuration. The templates enable sticky learning rather than
+hard-coding MAC addresses; re-learn only trusted endpoints in a
+fresh lab. Save the verified learned addresses on the devices.
+
+A controlled replacement of each Guest PC with PC-TEST on Fa0/9
+produced 100% gateway ping loss, security violation count 5 and
+Secure-up port status on both switches. After reconnecting the
+original clients, the gateway and external server ICMP tests both
+returned 4/4 replies at both sites.
+
+Do not remove sticky entries or reset a port simply to bypass a
+violation. A planned endpoint replacement requires authorized
+change control and revalidation.
+
+### Management Plane Hardening
+
+| Parameter | Day 11 baseline | Day 12 setting |
+|---|---|---|
+| SSH version | 2.0 | 2.0 |
+| SSH authentication timeout | 120 seconds | 60 seconds |
+| SSH authentication retries | 3 | 2 |
+| Console authentication | Not verified | Local user authentication |
+| Console inactivity timeout | Not verified | 5 minutes (intended) |
+| Console logging | Not verified | Synchronous (intended) |
+
+All four enterprise devices reported the new SSH parameters.
+The Day 11 ACL 15 and SSH-only VTY policy are retained; full direct
+VTY review and new SSH login regression testing remain separate
+integration tasks.
+
+Incremental management policy (already implemented in the lab):
+
+```cisco
+ip ssh time-out 60
+ip ssh authentication-retries 2
+line console 0
+ login local
+ exec-timeout 5 0
+ logging synchronous
+exit
+```
+
+Verify that the local account works before setting console login.
+Console logins succeeded on all four devices. The routers reached
+privileged EXEC (#); both switches reached user EXEC (>), so use
+`enable` for privileged verification on the switches. The account
+privilege was not directly inspected; the full configuration files
+retain the Day 11 intended account template and must not be blindly
+reapplied to running equipment.
+
+Console line configuration was directly captured on BR-R1, HQ-SW1
+and BR-SW1. HQ-R1 accepted the login-related test, but its direct
+console configuration capture is pending. Actual five-minute idle
+expiration has not been timed on any device. The earlier HQ-R1
+login rejection was followed by a successful retry.
+
+### Verification Commands
+
+- `show interfaces status`
+- `show vlan brief`
+- `show port-security`
+- `show port-security address`
+- `show port-security interface fa0/9`
+- `show ip ssh`
+- `show running-config | section line con`
+- Local Console login using the authorized account
+- Idle-session timeout measurement (pending)
+- `write memory` after verification; save the Packet Tracer project
+
+See [Day 12 Test Results](../testing/test-results.md#day-12---network-security-hardening).
+This is an evidence-backed educational configuration template; it
+is not a full audited running-config or a production security claim.
+
+## 16. Implementation Progress
 
 | Feature | Status |
 |---|---|
@@ -641,8 +853,8 @@ for observed evidence.
 | Management SVI | Implemented |
 | PortFast | Configured |
 | BPDU Guard | Configured |
-| Port Security | Configured |
-| Unused Port Shutdown | Implemented |
+| Port Security | Verified on active ports; Guest restrict enforcement tested (Day 12) |
+| Unused Port Shutdown | Verified (22 per switch; VLAN 999) |
 | Router-on-a-Stick | Implemented |
 | Inter-VLAN Routing | Verified |
 | DHCP Services | Implemented |
@@ -666,10 +878,17 @@ for observed evidence.
 | Guest ICMP and HTTP to Public Server | Verified |
 | Guest DHCP Renewal after ACL | OPEN |
 | Guest ISP Transit Deny Functional Test | OPEN |
-| SSH Remote Management | Pending |
+| SSH Remote Management | Verified for tested Admin sessions (Day 11) |
+| Local Staff SSH Restrictions | Verified (Day 11) |
+| Telnet Interactive Session Restrictions | Verified (Day 11) |
+| VTY Configuration Review | OPEN |
+| SSH Authentication Hardening | Verified configured values (60 seconds; 2 retries) |
+| Console Local Authentication | Verified login on all four devices |
+| Console Line Configuration | Verified on three devices; HQ-R1 direct capture OPEN |
+| Console Idle Timeout Behavior | OPEN (timed test not performed) |
 | Final Security Testing | Pending |
 
-## 15. Configuration Management
+## 17. Configuration Management
 
 Configuration files are maintained using Git
 and version-controlled through GitHub.
@@ -687,7 +906,7 @@ Configuration changes should be saved on
 the simulated devices and in the Packet Tracer
 project file.
 
-## 16. Supporting Documents
+## 18. Supporting Documents
 
 - [Technical Design](../docs/technical-design.md)
 - [IP Addressing Plan](../docs/ip-addressing-plan.md)
@@ -695,7 +914,7 @@ project file.
 - [Network Test Plan](../testing/test-plan.md)
 - [Network Test Results](../testing/test-results.md)
 
-## 17. Lab Limitations
+## 19. Lab Limitations
 
 - The network operates in Cisco Packet Tracer.
 - Configuration files are documented IOS command

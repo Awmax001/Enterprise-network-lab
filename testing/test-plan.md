@@ -9,7 +9,8 @@ Network Lab.
 The test plan covers physical connectivity,
 VLAN segmentation, switch security, inter-VLAN
 routing, DHCP services, redundant WAN connectivity, OSPF,
-ISP connectivity, default routing, centralized NAT/PAT and guest access control.
+ISP connectivity, default routing, centralized NAT/PAT, guest access control
+and SSH remote management.
 
 ## 2. Test Environment
 
@@ -488,7 +489,143 @@ Layer 2 communication and does not test IPv6 traffic.
 Store screenshots in `testing/evidence/Week 2/Day10/`. Record observed
 results in [Network Test Results](test-results.md).
 
-## 15. Test Coverage Summary
+## 15. Day 11 - SSH Remote Management
+
+### Objective
+
+Verify secure management access to both routers and both switches
+using SSH version 2 and source restrictions for the two administrator
+PCs, while denying the tested Staff SSH and Telnet sessions.
+
+### Test Cases
+
+| Test ID | Device / Source | Verification | Expected Result |
+|---|---|---|---|
+| D11-01 | HQ-R1 | show ip ssh; show access-lists 15 | SSH v2 enabled and ACL 15 permits HQ/BR Admin only |
+| D11-02 | BR-R1 | show ip ssh; show access-lists 15 | SSH v2 enabled and ACL 15 permits HQ/BR Admin only |
+| D11-03 | HQ-SW1 | show ip ssh; show access-lists 15 | SSH v2 enabled and ACL 15 permits HQ/BR Admin only |
+| D11-04 | BR-SW1 | show ip ssh; show access-lists 15 | SSH v2 enabled and ACL 15 permits HQ/BR Admin only |
+| D11-05 | HQ-Admin | ssh -l netadmin 10.10.99.1 (HQ-R1) | Authenticated SSH login succeeds |
+| D11-06 | HQ-Admin | ssh -l netadmin 10.20.99.1 (BR-R1) | Authenticated SSH login succeeds |
+| D11-07 | HQ-Admin | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Authenticated SSH login succeeds |
+| D11-08 | HQ-Admin | ssh -l netadmin 10.20.99.2 (BR-SW1) | Authenticated SSH login succeeds |
+| D11-09 | BR-Admin | ssh -l netadmin 10.10.99.1 (HQ-R1) | Authenticated SSH login succeeds |
+| D11-10 | BR-Admin | ssh -l netadmin 10.20.99.1 (BR-R1) | Authenticated SSH login succeeds |
+| D11-11 | BR-Admin | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Authenticated SSH login succeeds |
+| D11-12 | BR-Admin | ssh -l netadmin 10.20.99.2 (BR-SW1) | Authenticated SSH login succeeds |
+| D11-13 | HQ-Staff | ssh -l netadmin 10.10.99.1 (local Router) | No authenticated SSH session |
+| D11-14 | HQ-Staff | ssh -l netadmin 10.10.99.2 (local Switch) | No authenticated SSH session |
+| D11-15 | BR-Staff | ssh -l netadmin 10.20.99.1 (local Router) | No authenticated SSH session |
+| D11-16 | BR-Staff | ssh -l netadmin 10.20.99.2 (local Switch) | No authenticated SSH session |
+| D11-17 | HQ-Admin | telnet 10.10.99.1 | No interactive Telnet session |
+| D11-18 | HQ-Admin | telnet 10.10.99.2 | No interactive Telnet session |
+| D11-19 | BR-Admin | telnet 10.20.99.1 | No interactive Telnet session |
+| D11-20 | BR-Admin | telnet 10.20.99.2 | No interactive Telnet session |
+| D11-21 | HQ-R1 | Inspect all VTY ranges in running configuration | login local, transport input ssh, access-class 15 in, exec-timeout 5 0 |
+| D11-22 | BR-R1 | Inspect all VTY ranges in running configuration | login local, transport input ssh, access-class 15 in, exec-timeout 5 0 |
+| D11-23 | HQ-SW1 | Inspect all VTY ranges in running configuration | login local, transport input ssh, access-class 15 in, exec-timeout 5 0 |
+| D11-24 | BR-SW1 | Inspect all VTY ranges in running configuration | login local, transport input ssh, access-class 15 in, exec-timeout 5 0 |
+
+### Acceptance Criteria
+
+- SSH version 2 is enabled and ACL 15 contains an exclusive permit
+  for each authorized administrator IP followed by deny any.
+- HQ-Admin and BR-Admin each authenticate to all four devices.
+- Local Staff SSH connections to the router and switch are refused.
+- Telnet attempts from both Admin PCs to their local router and
+  switch do not provide an interactive login or CLI.
+- Inspect every VTY range directly to confirm local authentication,
+  SSH-only transport, ACL 15 and five-minute inactivity timeout.
+  Do not expose passwords or hashes in evidence.
+
+### Scope and Evidence
+
+Use the actual Admin PC command prompt (`C:\>`) for each test, rather
+than an existing SSH session on a network device. Close each SSH
+session before the next attempt. Inspect the configured RSA modulus
+and verify remaining cross-site Staff/Guest denials and timeout
+behavior during integration testing.
+
+Store screenshots in `testing/evidence/Week 2/Day11/`. Record observed
+results in [Network Test Results](test-results.md).
+
+## 16. Day 12 - Network Security Hardening
+
+### Objective
+
+Verify least-exposure switch-port allocation, sticky MAC enforcement
+on active client ports, Guest recovery after a controlled violation,
+and hardened SSH and local console settings at both sites.
+
+### Test Cases
+
+| Test ID | Device / Source | Verification | Expected Result |
+|---|---|---|---|
+| D12-01 | HQ-SW1 | show interfaces status | 22 unused ports disabled; active client ports and Gi0/1 connected |
+| D12-02 | BR-SW1 | show interfaces status | 22 unused ports disabled; active client ports and Gi0/1 connected |
+| D12-03 | HQ-SW1 | show vlan brief | Active access ports in VLANs 10, 20, 99; unused ports in VLAN 999 |
+| D12-04 | BR-SW1 | show vlan brief | Active access ports in VLANs 10, 20, 99; unused ports in VLAN 999 |
+| D12-05 | HQ-SW1 | show port-security; show port-security address; show port-security interface fa0/9 | Three access ports, one sticky MAC each, restrict, zero violations before negative test |
+| D12-06 | BR-SW1 | show port-security; show port-security address; show port-security interface fa0/9 | Three access ports, one sticky MAC each, restrict, zero violations before negative test |
+| D12-07 | PC-TEST (HQ) | Ping 10.10.20.1 from temporary replacement on Fa0/9 | No gateway echo replies from unauthorized MAC |
+| D12-08 | PC-TEST (BR) | Ping 10.20.20.1 from temporary replacement on Fa0/9 | No gateway echo replies from unauthorized MAC |
+| D12-09 | HQ-SW1 | show port-security interface fa0/9 after unauthorized traffic | Violation count increases; port remains Secure-up |
+| D12-10 | BR-SW1 | show port-security interface fa0/9 after unauthorized traffic | Violation count increases; port remains Secure-up |
+| D12-11 | HQ-Guest | Reconnect original PC; ping 10.10.20.1 and 198.51.100.10 | Both destinations reply after recovery |
+| D12-12 | BR-Guest | Reconnect original PC; ping 10.20.20.1 and 198.51.100.10 | Both destinations reply after recovery |
+| D12-13 | HQ-R1 | show ip ssh | Version 2.0, authentication timeout 60 seconds, retries 2 |
+| D12-14 | BR-R1 | show ip ssh | Version 2.0, authentication timeout 60 seconds, retries 2 |
+| D12-15 | HQ-SW1 | show ip ssh | Version 2.0, authentication timeout 60 seconds, retries 2 |
+| D12-16 | BR-SW1 | show ip ssh | Version 2.0, authentication timeout 60 seconds, retries 2 |
+| D12-17 | HQ-R1 | show running-config (line con 0) | login local; exec-timeout 5 0; logging synchronous |
+| D12-18 | BR-R1 | show running-config (line con 0) | login local; exec-timeout 5 0; logging synchronous |
+| D12-19 | HQ-SW1 | show running-config (line con 0) | login local; exec-timeout 5 0; logging synchronous |
+| D12-20 | BR-SW1 | show running-config (line con 0) | login local; exec-timeout 5 0; logging synchronous |
+| D12-21 | HQ-R1 | Exit console; reauthenticate as netadmin | Valid local credentials permit console login |
+| D12-22 | BR-R1 | Exit console; reauthenticate as netadmin | Valid local credentials permit console login |
+| D12-23 | HQ-SW1 | Exit console; reauthenticate as netadmin | Valid local credentials permit console login |
+| D12-24 | BR-SW1 | Exit console; reauthenticate as netadmin | Valid local credentials permit console login |
+| D12-25 | HQ-R1 | Leave authenticated console idle for 5 minutes; verify logout | Console session expires and requires reauthentication |
+| D12-26 | BR-R1 | Leave authenticated console idle for 5 minutes; verify logout | Console session expires and requires reauthentication |
+| D12-27 | HQ-SW1 | Leave authenticated console idle for 5 minutes; verify logout | Console session expires and requires reauthentication |
+| D12-28 | BR-SW1 | Leave authenticated console idle for 5 minutes; verify logout | Console session expires and requires reauthentication |
+
+### Execution and Acceptance Criteria
+
+- On both switches, verify the 22 unused interfaces are disabled
+  and parked in VLAN 999. Keep Gi0/1 as the router trunk.
+- Before introducing the test PC, confirm that each original Staff,
+  Guest and Admin client MAC is learned as SecureSticky. Save the
+  known-good configuration and Packet Tracer backup.
+- Test one site at a time. Temporarily disconnect only the original
+  Guest cable from Fa0/9; attach PC-TEST with a different MAC and an
+  unused local Guest IP address. Generate gateway ping traffic.
+- A correct restrict-mode denial has no gateway echo replies,
+  a positive violation counter and Secure-up port status. Reconnect
+  the original Guest PC without removing its sticky MAC entry;
+  verify both local gateway and simulated external server reachability.
+- Verify SSH v2, 60-second authentication timeout and two retries on
+  all four managed devices. Authentication timeout and EXEC inactivity
+  timeout are different properties.
+- Confirm console local authentication works using authorized
+  credentials. Verify the line configuration independently of login
+  behavior, and test five-minute authenticated inactivity separately.
+- Verify access and save configuration on each device before closing
+  the simulated lab. Never capture or commit passwords or hashes.
+
+### Scope and Evidence
+
+Store original captures and retests in
+`testing/evidence/Week 2/Day12/`. Earlier captures showing
+incomplete configuration are historical baseline evidence, not
+successful enforcement proof. The ISP router is outside this
+enterprise hardening scope. BPDU Guard violation testing, direct
+inspection of all VTY lines, post-hardening SSH reachability and
+full WAN/NAT/ACL regression remain part of integration testing.
+
+Record evidence-backed outcomes in [Network Test Results](test-results.md).
+
+## 17. Test Coverage Summary
 
 | Phase | Test Cases |
 |---|---|
@@ -502,9 +639,11 @@ results in [Network Test Results](test-results.md).
 | Day 8 - ISP Connectivity and Default Routing | 11 |
 | Day 9 - NAT/PAT Implementation | 9 |
 | Day 10 - Extended ACL and Guest Network Isolation | 24 |
-| Total Numbered Test Cases | 112 |
+| Day 11 - SSH Remote Management | 24 |
+| Day 12 - Network Security Hardening | 28 |
+| Total Numbered Test Cases | 164 |
 
-## 16. Test Evidence Management
+## 18. Test Evidence Management
 
 Screenshots are stored in `testing/evidence/` and organized by week and day.
 
@@ -518,7 +657,7 @@ Actual results and test execution status are recorded in:
 
 [Network Test Results](test-results.md)
 
-## 17. Future Test Coverage
+## 19. Future Test Coverage
 
 - Outstanding DHCP functional checks.
 - Automatic primary path recovery retest (INC-002).
@@ -527,5 +666,8 @@ Actual results and test execution status are recorded in:
 - NAT/PAT operation during primary WAN failure and backup WAN use.
 - Guest DHCP renewals and ISP transit deny retests (Day 10 OPEN items).
 - Additional ACL enforcement and management security regression tests.
-- SSH remote management.
+- Direct review of all VTY ranges, RSA modulus, SSH inactivity timeout and additional cross-site Staff/Guest negative tests.
+- Day 12: HQ-R1 direct console configuration capture and timed console
+  inactivity tests on all four managed devices.
+- Post-hardening SSH/ACL regression and BPDU Guard enforcement test.
 - Final end-to-end connectivity.

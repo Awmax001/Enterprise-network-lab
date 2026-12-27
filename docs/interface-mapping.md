@@ -1,4 +1,3 @@
-
 # Interface Mapping
 
 ## 1. Device Inventory
@@ -41,12 +40,21 @@ The following port allocation applies to both switches.
 
 | Interface | Mode | VLAN | Purpose |
 |---|---|---|---|
-| F0/1-8 | Access | 10 | Staff |
-| F0/9-16 | Access | 20 | Guest |
-| F0/17 | Access | 99 | Management |
-| F0/18-24 | Access | 999 | Unused |
-| G0/1 | Trunk | 10,20,99,999 | Router Uplink |
-| G0/2 | Access | 999 | Unused |
+| F0/1 | Access | 10 | Staff (connected) |
+| F0/2-8 | Access | 999 | Unused; administratively disabled |
+| F0/9 | Access | 20 | Guest (connected) |
+| F0/10-16 | Access | 999 | Unused; administratively disabled |
+| F0/17 | Access | 99 | Management (connected) |
+| F0/18-24 | Access | 999 | Unused; administratively disabled |
+| G0/1 | Trunk | 10,20,99,999 | Router uplink |
+| G0/2 | Access | 999 | Unused; administratively disabled |
+
+Day 12 hardening supersedes the initial allocation of Staff ports
+F0/1-8 and Guest ports F0/9-16. Each switch now has three active
+client ports, one connected trunk and 22 administratively disabled
+ports assigned to VLAN 999. The active access ports have sticky
+port security (maximum one MAC address, restrict mode).
+See [Day 12 test results](../testing/test-results.md#day-12---network-security-hardening).
 
 ## 4. Interface Naming
 
