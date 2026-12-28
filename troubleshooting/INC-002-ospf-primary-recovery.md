@@ -9,7 +9,7 @@
 | Affected Devices | HQ-R1, BR-R1 |
 | Protocol | OSPFv2 |
 | Severity | Medium |
-| Status | Mitigated - Further Validation Required |
+| Status | OPEN - Automatic failback failure reproduced on Day 13; manually mitigated |
 | Environment | Cisco Packet Tracer |
 
 ## 1. Problem Description
@@ -139,3 +139,83 @@ and both WAN links are operational.
 
 Automatic return to the primary path
 requires an additional independent retest.
+
+
+## 12. Day 13 Retest - Reproduced
+
+### Test Sequence and Evidence
+
+1. Before failure BR-R1 had two FULL adjacencies and selected
+   10.255.0.1 / S0/0/0 for HQ VLAN routes and the OSPF default.
+2. HQ-R1 S0/0/0 was temporarily shut down. BR-R1 selected
+   10.255.0.5 / S0/0/1; the remaining adjacency was FULL.
+   BR-Staff and BR-Guest both reached 198.51.100.10 with 4/4 ICMP
+   replies. HQ captured BR-Guest NAT/PAT translations while
+   the primary WAN was disabled.
+3. After re-enabling S0/0/0, both adjacencies returned to FULL.
+   However, HQ VLAN routes and the default on BR-R1 remained
+   via 10.255.0.5. BR-R1's later route-table retest showed the
+   default route age 00:10:04. This is not a measured failure
+   or convergence duration.
+4. Direct interface inspection on both devices confirmed
+   primary cost 10, backup cost 100, Area 0, point-to-point,
+   Hello 10/Dead 40, both interfaces up/up with adjacent neighbor.
+5. HQ-R1's route table also still selected 10.255.0.6 / S0/0/1
+   for all three BR VLANs with metric 11, while its static
+   ISP default remained 203.0.113.1.
+6. Manual recovery repeated the validated workaround: confirm
+   primary is up and adjacent; temporarily shut HQ-R1 S0/0/1;
+   confirm primary route, re-enable S0/0/1 and verify both
+   adjacencies FULL. Post-workaround captures show the expected
+   primary next hops on both devices. Later regression captures
+   confirm Staff and Guest external-server connectivity.
+
+| Measurement | Before manual workaround | After manual workaround |
+|---|---|---|
+| HQ route to Branch networks | 10.255.0.6 / S0/0/1 | 10.255.0.2 / S0/0/0 |
+| BR route to HQ networks | 10.255.0.5 / S0/0/1 | 10.255.0.1 / S0/0/0 |
+| BR O*E2 default | 10.255.0.5 / S0/0/1 | 10.255.0.1 / S0/0/0 |
+| Internal route metric | 11 | 11 |
+| Adjacencies | Both FULL | Both FULL |
+| Primary/backup costs | 10 / 100 | No permanent cost change |
+
+The mismatch between internal metric and selected next hop was
+reproduced. A simulator routing-state issue is a hypothesis,
+not an established root cause. No physical IOS device or independent
+emulation comparison was performed. The Day 7 OSPF process reset
+was unsuccessful; it was not repeated as a Day 13 test.
+
+### Day 13 Evidence
+
+- [Initial BR primary route](../testing/evidence/Week%202/Day13/day13-br-route-before.png)
+- [BR backup route](../testing/evidence/Week%202/Day13/day13-br-router-backup.png)
+- [NAT/PAT during failure](../testing/evidence/Week%202/Day13/day13-hq-nat-backup.png)
+- [Primary restored; BR still using backup](../testing/evidence/Week%202/Day13/day13-br-route-restored.png)
+- [BR delayed routing retest](../testing/evidence/Week%202/Day13/day13-br-failback-retest.png)
+- [BR verified interface costs](../testing/evidence/Week%202/Day13/day13-br-ospf-cost.png)
+- [HQ verified interface costs](../testing/evidence/Week%202/Day13/day13-hq-ospf-cost.png)
+- [HQ still using backup](../testing/evidence/Week%202/Day13/day13-hq-route-retest.png)
+- [HQ primary route after workaround](../testing/evidence/Week%202/Day13/day13-hq-manual-failback.png)
+- [BR primary route after workaround](../testing/evidence/Week%202/Day13/day13-br-manual-failback.png)
+- [Later Staff public-server ping](../testing/evidence/Week%202/Day13/day13-br-staff-ssh-regression.png)
+- [Later Guest public-server ping](../testing/evidence/Week%202/Day13/day13-br-dhcp-connectivity.png)
+
+### Current Disposition and Next Steps
+
+- Automatic failover: PASS.
+- Public-server reachability on backup: PASS for both Branch clients.
+- Automatic primary-path recovery: FAIL on both routers (same incident).
+- Manual restoration: PASS for both routing tables; later service
+  checks succeeded.
+- Incident status: OPEN, manually mitigated. Preserve both links
+  operational and never save a temporary shutdown as baseline.
+- Root cause: unconfirmed. For further analysis, capture synchronized
+  route/adjacency/LSDB outputs before and after primary restoration,
+  compare with another Packet Tracer reproduction or authorized
+  IOS emulation when available, and record measured timing.
+- Closure criteria: an independently repeated primary outage and
+  restoration automatically selects the primary on both routers with
+  both adjacencies FULL, correct forward and reverse paths, and
+  successful traffic, without shutting backup or resetting OSPF.
+
+See [Day 13 Test Results](../testing/test-results.md#day-13---integration-and-security-regression).

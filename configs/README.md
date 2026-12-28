@@ -395,7 +395,7 @@ in OSPF neighbor establishment.
 - Primary path selection verified.
 - Automatic WAN failover verified.
 - Manual primary path recovery verified.
-- Automatic primary path recovery requires retesting.
+- Automatic primary path recovery failed again on Day 13; manual recovery passed. INC-002 remains OPEN.
 
 See [Troubleshooting Incident INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).
 
@@ -532,8 +532,9 @@ translated source ports. This verifies PAT operation for both offices.
 - Both Staff clients successfully loaded the public server's HTTP page.
 - Two simultaneous TCP translations shared the same public IP.
 - All four NAT ACL entries matched traffic.
-- Both serial interfaces are configured as NAT inside. NAT operation
-  during backup-path failover remains to be tested.
+- Both serial interfaces are configured as NAT inside. Day 13 verified
+  both Branch clients reaching the external server during primary
+  failure, with direct BR-Guest NAT mapping evidence.
 - DNS service, guest ACL isolation and management access controls are
   not verified by these tests.
 
@@ -634,7 +635,7 @@ BR-R1:
 - Both extended ACLs are applied inbound and have deny/permit counters.
 - Staff-to-Staff and Staff-to-public-server ICMP regression tests pass.
 - Pre-ACL baseline captures were not supplied; no baseline is fabricated.
-- DHCP renewal and explicit ISP transit deny functional tests remain OPEN.
+- DHCP renewal and explicit ISP transit deny functional tests were OPEN at the Day 10 baseline; both sites passed the Day 13 regression.
 - This is routed IPv4 isolation, not stateful firewalling or Layer 2
   client isolation within the same VLAN; SSH authorization is a later stage.
 
@@ -743,10 +744,12 @@ Counters are cumulative snapshots and are not counts of SSH sessions.
   filtered at the network layer.
 - The BR Telnet test was repeated from BR-Admin's local command
   prompt; the earlier attempt originated inside an SSH session on HQ-SW1.
-- Direct evidence for all VTY settings and the RSA modulus was not
-  supplied; the VTY configuration inspections remain OPEN.
-- Guest-to-SSH negative tests, remote Staff negative tests and session
-  timeout behavior are additional integration checks.
+- Direct VTY configuration inspections were OPEN after Day 11;
+  Day 13 verified both VTY ranges on all four devices.
+- All eight Admin SSH sessions passed again on Day 13. Seven of
+  eight Staff and all eight Guest SSH destinations were verified
+  denied; BR-Staff to BR-R1 remains OPEN.
+- RSA modulus and measured SSH idle timeout remain additional checks.
 
 See [Day 11 Test Results](../testing/test-results.md#day-11---ssh-remote-management)
 for supporting evidence.
@@ -797,8 +800,8 @@ change control and revalidation.
 
 All four enterprise devices reported the new SSH parameters.
 The Day 11 ACL 15 and SSH-only VTY policy are retained; full direct
-VTY review and new SSH login regression testing remain separate
-integration tasks.
+VTY review and authorized SSH regression subsequently passed in Day 13;
+one Staff negative destination remains pending.
 
 Incremental management policy (already implemented in the lab):
 
@@ -820,11 +823,12 @@ privilege was not directly inspected; the full configuration files
 retain the Day 11 intended account template and must not be blindly
 reapplied to running equipment.
 
-Console line configuration was directly captured on BR-R1, HQ-SW1
-and BR-SW1. HQ-R1 accepted the login-related test, but its direct
-console configuration capture is pending. Actual five-minute idle
-expiration has not been timed on any device. The earlier HQ-R1
-login rejection was followed by a successful retry.
+On Day 12, console line configuration was captured on BR-R1 and
+both switches; all four console logins succeeded. Day 13 subsequently
+verified the HQ-R1 line configuration and observed idle expiration
+and reauthentication on all four devices. The exact expiration
+instant was not measured. Retake the HQ-R1 configuration evidence
+without any possible credential text before publishing it.
 
 ### Verification Commands
 
@@ -836,14 +840,50 @@ login rejection was followed by a successful retry.
 - `show ip ssh`
 - `show running-config | section line con`
 - Local Console login using the authorized account
-- Idle-session timeout measurement (pending)
+- Idle-session expiration and reauthentication (observed Day 13); precise five-minute boundary measurement pending
 - `write memory` after verification; save the Packet Tracer project
 
 See [Day 12 Test Results](../testing/test-results.md#day-12---network-security-hardening).
 This is an evidence-backed educational configuration template; it
 is not a full audited running-config or a production security claim.
 
-## 16. Implementation Progress
+## 16. Day 13 - Integration and Regression Status
+
+No permanent IOS changes are required for the observed Day 13
+integration outcomes. The Day 12 device templates remain the
+intended configuration; preserve the actual local accounts and
+do not regenerate SSH keys or paste secret placeholders into a
+running device.
+
+- Centralized NAT/PAT and OSPF default-route propagation supported
+  BR-Staff and BR-Guest traffic on the surviving backup WAN.
+  Direct ICMP NAT translation evidence was captured for BR-Guest;
+  individual BR-Staff mapping evidence remains optional follow-up.
+- Automatic return to primary reproduced INC-002. Both routers
+  had FULL adjacencies and correct interface costs but used backup
+  next hops. The manual workaround restored the primary selection
+  with both links FULL; it did not fix the root cause.
+- Guest leases renewed correctly and both Guest clients reached
+  their gateways and public server. Both ISP transit IPs were
+  denied; both ACLs showed eight transit-deny matches.
+- Both VTY ranges on all four devices were verified in running
+  configuration. Eight authorized SSH sessions succeeded; fifteen
+  of sixteen negative destinations were demonstrated denied.
+  BR-Staff to BR-R1 (10.20.99.1) remains OPEN.
+- Console login and inactivity expiration were observed for all
+  four devices; exact expiration timing was not established.
+- DNS addresses remain unconfigured on the tested Guest PCs.
+  Direct inspection of DHCP exclusions, pending management ICMP,
+  BR-Staff gateway ping, RSA modulus, precise timeout and BPDU
+  Guard enforcement remain separate follow-up checks.
+
+See [Day 13 test results](../testing/test-results.md#day-13---integration-and-security-regression)
+and [INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).
+Do not commit screenshots containing credential text, hashes
+or private keys. Verify both WAN links are operational before
+saving the simulated devices and project file.
+
+## 17. Implementation Progress
 
 | Feature | Status |
 |---|---|
@@ -862,8 +902,8 @@ is not a full audited running-config or a production security claim.
 | Backup WAN Connectivity | Verified |
 | OSPF Dynamic Routing | Verified |
 | Automatic WAN Failover | Verified |
-| Automatic Primary Path Recovery | RETEST (INC-002) |
-| Manual Primary Path Recovery | Verified |
+| Automatic Primary Path Recovery | FAIL again (Day 13; INC-002 OPEN, manually mitigated) |
+| Manual Primary Path Recovery | Verified again (Day 13) |
 | ISP Connectivity | Verified (Day 8) |
 | Static Default Routing | Verified |
 | OSPF Default Route Advertisement | Verified |
@@ -873,22 +913,23 @@ is not a full audited running-config or a production security claim.
 | NAT/PAT | Verified in normal operation (Day 9) |
 | HQ and BR Staff/Guest ICMP to Public Server | Verified |
 | HQ and BR Staff HTTP to Public Server | Verified |
-| NAT/PAT over Backup WAN | Pending integration test |
+| NAT/PAT over Backup WAN | BR Staff/Guest reachability verified; direct BR-Guest translation captured (Day 13) |
 | Guest Access Control | Verified for tested routed Staff/Management isolation (Day 10) |
 | Guest ICMP and HTTP to Public Server | Verified |
-| Guest DHCP Renewal after ACL | OPEN |
-| Guest ISP Transit Deny Functional Test | OPEN |
-| SSH Remote Management | Verified for tested Admin sessions (Day 11) |
-| Local Staff SSH Restrictions | Verified (Day 11) |
+| Guest DHCP Renewal after ACL | Verified both sites (Day 13) |
+| Guest ISP Transit Deny Functional Test | Verified both sites (Day 13) |
+| SSH Remote Management | All eight authorized sessions verified again (Day 13) |
+| Staff SSH Restrictions | Day 13: 7/8 verified denied; BR-Staff to BR-R1 OPEN |
+| Guest SSH Restrictions | All 8 tested destinations denied (Day 13) |
 | Telnet Interactive Session Restrictions | Verified (Day 11) |
-| VTY Configuration Review | OPEN |
+| VTY Configuration Review | Verified both VTY ranges on all four devices (Day 13) |
 | SSH Authentication Hardening | Verified configured values (60 seconds; 2 retries) |
 | Console Local Authentication | Verified login on all four devices |
-| Console Line Configuration | Verified on three devices; HQ-R1 direct capture OPEN |
-| Console Idle Timeout Behavior | OPEN (timed test not performed) |
-| Final Security Testing | Pending |
+| Console Line Configuration | Verified on all four devices; safe HQ-R1 screenshot pending |
+| Console Idle Timeout Behavior | Verified idle logout/relogin; exact five-minute expiration not measured |
+| Final Security Testing | Partial; see Day 13 OPEN and earlier integration gaps |
 
-## 17. Configuration Management
+## 18. Configuration Management
 
 Configuration files are maintained using Git
 and version-controlled through GitHub.
@@ -906,7 +947,7 @@ Configuration changes should be saved on
 the simulated devices and in the Packet Tracer
 project file.
 
-## 18. Supporting Documents
+## 19. Supporting Documents
 
 - [Technical Design](../docs/technical-design.md)
 - [IP Addressing Plan](../docs/ip-addressing-plan.md)
@@ -914,7 +955,7 @@ project file.
 - [Network Test Plan](../testing/test-plan.md)
 - [Network Test Results](../testing/test-results.md)
 
-## 19. Lab Limitations
+## 20. Lab Limitations
 
 - The network operates in Cisco Packet Tracer.
 - Configuration files are documented IOS command

@@ -905,3 +905,262 @@ hardening, controlled Guest violation/recovery, SSH parameter
 settings and authorized console authentication are demonstrated.
 The five explicit OPEN items and earlier integration gaps must
 remain visible; do not describe the whole lab as fully verified.
+
+
+## Day 13 - Integration and Security Regression
+
+### Objective
+
+Test primary and backup WAN connectivity, centralized NAT/PAT and
+routing recovery; validate DHCP, ACL and management security
+after hardening. Earlier day sections remain historical records
+of their original execution. The retest disposition table below
+states the latest result for previously unresolved cases.
+
+### Part 1 - WAN and NAT/PAT Integration
+
+| Test ID | Device / Source | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D13-01 | BR-R1 | show ip ospf neighbor; show ip route (baseline) | Both FULL; HQ routes [110/11] and O*E2 default [110/1] via primary | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-route-before.png) |
+| D13-02 | BR-Staff | Ping 198.51.100.10 before failure | Initial 2/4 (50% loss), retest 4/4 (0% loss); cause not established | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-before.png) |
+| D13-03 | BR-Guest | Ping 198.51.100.10 before failure | 4/4 replies, 0% loss | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-before.webp) |
+| D13-04 | BR-R1 | After HQ S0/0/0 shutdown, show ip ospf neighbor; show ip route | One FULL adjacency on S0/0/1; HQ routes [110/101]; O*E2 default [110/1] via 10.255.0.5 | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-router-backup.png) |
+| D13-05 | BR-Staff | Ping 198.51.100.10 during primary WAN outage | 4/4 replies, 0% loss | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-backup.png) |
+| D13-06 | BR-Guest | Ping 198.51.100.10 during primary WAN outage | 4/4 replies, 0% loss | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-backup.png) |
+| D13-07 | HQ-R1 | show ip nat translations; show ip nat statistics while primary WAN down | Four dynamic ICMP entries for BR-Guest 10.20.20.100 translated to 203.0.113.2 toward 198.51.100.10. Both serial interfaces listed as inside. BR-Staff functional ping passed, its per-host translation was not captured. | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-nat-backup.png) |
+| D13-08 | BR-R1 | After primary link re-enabled, show ip ospf neighbor | Both FULL (primary 10.255.0.1; backup 10.255.0.5) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-route-restored.png) |
+| D13-09 | HQ-R1 | Automatic primary path recovery to BR VLANs | All three routes still via 10.255.0.6/S0/0/1 with [110/11]; HQ static ISP default unchanged | FAIL | [Screenshot](evidence/Week%202/Day13/day13-hq-route-retest.png) |
+| D13-10 | BR-R1 | Automatic primary path recovery of HQ VLANs and default route | HQ routes [110/11] and default [110/1] remain via 10.255.0.5/S0/0/1 after both adjacencies FULL and subsequent retest | FAIL | [Evidence 1](evidence/Week%202/Day13/day13-br-route-restored.png); [Evidence 2](evidence/Week%202/Day13/day13-br-failback-retest.png) |
+| D13-11 | BR-Staff | Ping 198.51.100.10 after primary link restoration | 4/4 replies; still using backup based on contemporaneous routing snapshot (not proof of automatic failback) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-restored.png) |
+| D13-12 | BR-Guest | Ping 198.51.100.10 after primary link restoration | 4/4 replies; still using backup based on contemporaneous routing snapshot (not proof of automatic failback) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-restored.png) |
+| D13-13 | HQ-R1 | show ip ospf interface serial0/0/0; show ip ospf interface serial0/0/1 | Costs 10 and 100; Area 0; point-to-point; Hello 10/Dead 40; one adjacent neighbor on each | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-ospf-cost.png) |
+| D13-14 | BR-R1 | show ip ospf interface serial0/0/0; show ip ospf interface serial0/0/1 | Costs 10 and 100; Area 0; point-to-point; Hello 10/Dead 40; one adjacent neighbor on each | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-ospf-cost.png) |
+| D13-15 | HQ-R1 | After manual failback and re-enabling backup, show ip ospf neighbor; show ip route | Both FULL; BR VLAN routes [110/11] via 10.255.0.2/S0/0/0 | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-manual-failback.png) |
+| D13-16 | BR-R1 | After manual failback and re-enabling backup, show ip ospf neighbor; show ip route | Both FULL; HQ VLAN routes [110/11] and default [110/1] via 10.255.0.1/S0/0/0 | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-manual-failback.png) |
+| D13-17 | BR-Staff | Public server ICMP after manual recovery (subsequent regression) | Later BR-Staff regression capture shows two 4/4 public-server pings; dedicated immediate manual-recovery capture not supplied | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-ssh-regression.png) |
+| D13-18 | BR-Guest | Public server ICMP after manual recovery (subsequent regression) | Later DHCP connectivity capture shows 4/4 public-server replies; dedicated immediate manual-recovery capture not supplied | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-dhcp-connectivity.png) |
+
+### Part 2 - DHCP and ACL Regression
+
+| Test ID | Device / Source | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D13-19 | HQ-Guest | ipconfig /release; /renew; /all | Release cleared IPv4 config; renewed 10.10.20.100/24; gateway and DHCP server 10.10.20.1; DNS 0.0.0.0 | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-dhcp-renew.png) |
+| D13-20 | BR-Guest | ipconfig /release; /renew; /all | Release cleared IPv4 config; renewed 10.20.20.100/24; gateway and DHCP server 10.20.20.1; DNS 0.0.0.0 | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-dhcp-renew.png) |
+| D13-21 | HQ-Guest | Ping 10.10.20.1 and 198.51.100.10 after DHCP renewal | Gateway 4/4; public server 4/4; 0% loss for both | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-dhcp-connectivity.png) |
+| D13-22 | BR-Guest | Ping 10.20.20.1 and 198.51.100.10 after DHCP renewal | Gateway 4/4; public server 4/4; 0% loss for both | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-dhcp-connectivity.png) |
+| D13-23 | HQ-Guest | Ping 203.0.113.1 and 203.0.113.2 | Both tests 0/4; local gateway 10.10.20.1 returned Destination host unreachable | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-isp-transit-deny.png) |
+| D13-24 | BR-Guest | Ping 203.0.113.1 and 203.0.113.2 | Both tests 0/4; local gateway 10.20.20.1 returned Destination host unreachable | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-isp-transit-deny.png) |
+| D13-25 | HQ-R1 | show access-lists HQ-GUEST-IN | Cumulative matches: DHCP broadcast 5, gateway ICMP 4, ISP transit deny 8, external permit 4; no before/after counter delta established | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-acl-regression.png) |
+| D13-26 | BR-R1 | show access-lists BR-GUEST-IN | Cumulative matches: DHCP broadcast 5, gateway ICMP 4, ISP transit deny 8, external permit 28; no before/after counter delta established | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-acl-regression.png) |
+
+### Part 3 - Management Security Regression
+
+| Test ID | Device / Source | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D13-27 | HQ-R1 | show running-config (all line vty sections) | All four commands on both VTY ranges | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-router-vty.webp) |
+| D13-28 | BR-R1 | show running-config (all line vty sections) | All four commands on both VTY ranges | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-router-vty.webp) |
+| D13-29 | HQ-SW1 | show running-config (all line vty sections) | All four commands on both VTY ranges | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-switch-vty.png) |
+| D13-30 | BR-SW1 | show running-config (all line vty sections) | All four commands on both VTY ranges | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-switch-vty.webp) |
+| D13-31 | HQ-Admin | ssh -l netadmin 10.10.99.1 (HQ-R1) | Authenticated; reached HQ-R1# | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-admin-local-ssh%281%29.webp) |
+| D13-32 | HQ-Admin | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Earlier login rejection(s); successful retry reached HQ-SW1> | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-admin-local-ssh%281%29.webp) |
+| D13-33 | HQ-Admin | ssh -l netadmin 10.20.99.1 (BR-R1) | Authenticated; reached BR-R1# | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-admin-remote-ssh%281%29.webp) |
+| D13-34 | HQ-Admin | ssh -l netadmin 10.20.99.2 (BR-SW1) | Earlier login rejection(s); successful retry reached BR-SW1> | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-admin-remote-ssh%281%29.webp) |
+| D13-35 | BR-Admin | ssh -l netadmin 10.20.99.1 (BR-R1) | Earlier login rejection(s); successful retry reached BR-R1# | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-admin-remote-ssh.webp) |
+| D13-36 | BR-Admin | ssh -l netadmin 10.20.99.2 (BR-SW1) | Authenticated; reached BR-SW1> | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-admin-local-ssh.webp) |
+| D13-37 | BR-Admin | ssh -l netadmin 10.10.99.1 (HQ-R1) | Earlier login rejection(s); successful retry reached HQ-R1# | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-admin-remote-ssh.webp) |
+| D13-38 | BR-Admin | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Earlier login rejection(s); successful retry reached HQ-SW1> | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-admin-remote-ssh.webp) |
+| D13-39 | HQ-Staff | ssh -l netadmin 10.10.99.1 (HQ-R1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-staff-ssh-regression.webp) |
+| D13-40 | HQ-Staff | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-staff-ssh-regression.webp) |
+| D13-41 | HQ-Staff | ssh -l netadmin 10.20.99.1 (BR-R1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-staff-ssh-regression.webp) |
+| D13-42 | HQ-Staff | ssh -l netadmin 10.20.99.2 (BR-SW1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-staff-ssh-regression.webp) |
+| D13-43 | BR-Staff | ssh -l netadmin 10.10.99.1 (HQ-R1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-ssh-regression.png) |
+| D13-44 | BR-Staff | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-ssh-regression.png) |
+| D13-45 | BR-Staff | ssh -l netadmin 10.20.99.1 (BR-R1) | Destination omitted in submitted capture; 10.10.99.2 tested twice | OPEN | Pending: day13-br-staff-ssh-retest.png |
+| D13-46 | BR-Staff | ssh -l netadmin 10.20.99.2 (BR-SW1) | Connection refused by remote host | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-staff-ssh-regression.png) |
+| D13-47 | HQ-Guest | ssh -l netadmin 10.10.99.1 (HQ-R1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-guest-ssh-deny.png) |
+| D13-48 | HQ-Guest | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-guest-ssh-deny.png) |
+| D13-49 | HQ-Guest | ssh -l netadmin 10.20.99.1 (BR-R1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-guest-ssh-deny.png) |
+| D13-50 | HQ-Guest | ssh -l netadmin 10.20.99.2 (BR-SW1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-guest-ssh-deny.png) |
+| D13-51 | BR-Guest | ssh -l netadmin 10.10.99.1 (HQ-R1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-ssh-deny.png) |
+| D13-52 | BR-Guest | ssh -l netadmin 10.10.99.2 (HQ-SW1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-ssh-deny.png) |
+| D13-53 | BR-Guest | ssh -l netadmin 10.20.99.1 (BR-R1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-ssh-deny.png) |
+| D13-54 | BR-Guest | ssh -l netadmin 10.20.99.2 (BR-SW1) | Connection timed out; remote host not responding (Guest ingress ACL can block before VTY; no isolated VTY attribution) | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-guest-ssh-deny.png) |
+
+### Part 4 - Console Security
+
+| Test ID | Device / Source | Verification | Actual Result | Status | Evidence |
+|---|---|---|---|---|---|
+| D13-55 | HQ-R1 | show running-config (line con 0) | All three commands visible in submitted private capture. New clean screenshot required for publication. | PASS | Verified privately; pending safe capture: day13-hq-console-config-clean.png |
+| D13-56 | HQ-R1 | Leave authenticated console idle beyond configured timeout; reauthenticate | Console returned to login; reauthentication succeeded. Simulated clock before/after 07:34:54 to 08:07:39 (about 32 min 45 s); exact disconnect instant not captured | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-router-console-timeout.webp) |
+| D13-57 | BR-R1 | Leave authenticated console idle beyond configured timeout; reauthenticate | Console returned to login; reauthentication succeeded. Simulated clock before/after 07:41:59 to 08:07:47 (about 25 min 48 s); exact disconnect instant not captured | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-router-console-timeout.webp) |
+| D13-58 | HQ-SW1 | Leave authenticated console idle beyond configured timeout; reauthenticate | Console returned to login; reauthentication succeeded. Simulated clock before/after 07:47:41 to 08:13:33 (about 25 min 53 s); exact disconnect instant not captured | PASS | [Screenshot](evidence/Week%202/Day13/day13-hq-switch-console-timeout.webp) |
+| D13-59 | BR-SW1 | Leave authenticated console idle beyond configured timeout; reauthenticate | Console returned to login; reauthentication succeeded. Simulated clock before/after 07:47:55 to 08:13:50 (about 25 min 55 s); exact disconnect instant not captured | PASS | [Screenshot](evidence/Week%202/Day13/day13-br-switch-console-timeout.webp) |
+
+
+### WAN Routing and NAT Findings
+
+| Stage | BR routes to HQ VLANs | BR default next hop | HQ routes to BR VLANs | Outcome |
+|---|---|---|---|---|
+| Before primary shutdown | 10.255.0.1 / S0/0/0, metric 11 | 10.255.0.1 | Not captured in this stage | Normal operation |
+| Primary down | 10.255.0.5 / S0/0/1, metric 101 | 10.255.0.5 | Not independently captured in this stage | Failover PASS |
+| Primary restored | 10.255.0.5 / S0/0/1, metric 11 | 10.255.0.5 | 10.255.0.6 / S0/0/1, metric 11 | Automatic failback FAIL |
+| After manual workaround; both links FULL | 10.255.0.1 / S0/0/0, metric 11 | 10.255.0.1 | 10.255.0.2 / S0/0/0, metric 11 | Manual recovery PASS |
+
+Primary link restoration alone did not restore the desired path.
+Both routers retained the backup next hop despite FULL adjacencies
+and correct costs (primary 10, backup 100) while internal route
+metrics showed 11. A later BR routing retest showed the default
+route still on backup with a route age of 00:10:04; route age is
+not downtime or convergence time. Root cause remains unconfirmed.
+See [INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).
+
+Both Branch clients reached simulated public server 198.51.100.10
+over the surviving WAN. The HQ translation table showed four
+dynamic ICMP translations for BR-Guest 10.20.20.100 to inside
+global address 203.0.113.2, and NAT statistics listed both WAN
+serial interfaces as inside. BR-Staff also passed its functional
+ping, but its individual NAT mapping was not captured. These
+captures do not measure outage duration, throughput or production
+availability.
+
+The manual-return routing evidence shows both links FULL and the
+desired primary next hops. Subsequent Staff and Guest ICMP captures
+demonstrate restored service; no claim of an independently captured
+immediate post-manual ping or Day 13 traceroute is made.
+
+### DHCP and ACL Results
+
+| Guest | Renewed IPv4 | Gateway / DHCP Server | DNS | Gateway Ping | External Ping | ISP transit deny |
+|---|---|---|---|---|---|---|
+| HQ | 10.10.20.100/24 | 10.10.20.1 | 0.0.0.0 | 4/4 | 4/4 | Both destinations 0/4 |
+| BR | 10.20.20.100/24 | 10.20.20.1 | 0.0.0.0 | 4/4 | 4/4 | Both destinations 0/4 |
+
+| Access list | DHCP broadcast permit matches | Gateway echo permit matches | ISP transit deny matches | Guest external permit matches |
+|---|---:|---:|---:|---:|
+| HQ-GUEST-IN | 5 | 4 | 8 | 4 |
+| BR-GUEST-IN | 5 | 4 | 8 | 28 |
+
+Counters are cumulative snapshots, not measured increments per
+test. DNS configuration/name resolution remains unverified;
+the simulated external server was reached by IPv4 address.
+
+### SSH Access Matrix (Observed)
+
+| Source | HQ-R1 | HQ-SW1 | BR-R1 | BR-SW1 |
+|---|---|---|---|---|
+| HQ-Admin | PERMIT | PERMIT | PERMIT | PERMIT |
+| BR-Admin | PERMIT | PERMIT | PERMIT | PERMIT |
+| HQ-Staff | DENY | DENY | DENY | DENY |
+| BR-Staff | DENY | DENY | OPEN | DENY |
+| HQ-Guest | DENY | DENY | DENY | DENY |
+| BR-Guest | DENY | DENY | DENY | DENY |
+
+All eight authorized SSH sessions were eventually authenticated.
+Earlier rejection of some login attempts did not establish the
+cause of the authentication failures. On both switches the observed
+User EXEC prompt (>) indicates a successful login, not a verified
+privilege-15 session. BR-Admin authenticated to BR-R1 in the
+second (remote-labeled) capture after earlier failed attempts.
+
+All four devices explicitly showed VTY 0-4 and 5-15 with
+`access-class 15 in`, `exec-timeout 5 0`, `login local`, and
+`transport input ssh`. Fifteen of sixteen unique non-admin SSH
+targets were demonstrated denied. The BR-Staff test initially
+included an invalid concatenated command and then repeated
+10.10.99.2; the missing BR-R1 address 10.20.99.1 remains OPEN.
+Guest timeouts establish tested end-to-end policy outcomes; they
+do not isolate VTY ACL enforcement from the inbound Guest ACL.
+
+### Console Security Results
+
+| Device | Configured Idle Timeout | Session expired | Reauthentication | Clock gap (approx.) |
+|---|---|---|---|---|
+| HQ-R1 | 5 min | Observed | Successful | 32 min 45 s |
+| BR-R1 | 5 min | Observed | Successful | 25 min 48 s |
+| HQ-SW1 | 5 min | Observed | Successful | 25 min 53 s |
+| BR-SW1 | 5 min | Observed | Successful | 25 min 55 s |
+
+The clock gaps are simulator before/after login measurements,
+not the time of disconnect. They establish idle session expiration
+and reauthentication following the user's inactivity test,
+not exact enforcement at the five-minute boundary. The original
+HQ-R1 console-config screenshot showed the required commands but
+also contained possible credential text entered into the visible
+Username field. Do not publish that image. Retake a clean capture
+and rotate any actual credential that was exposed, including any
+reused credential, before publishing or distributing the lab.
+
+### Retest Disposition of Earlier Cases
+
+Historical rows and summaries above are retained as originally
+recorded. These latest dispositions supersede the corresponding
+earlier status when assessing current readiness.
+
+| Earlier Test ID | Previous status | Current disposition | Day 13 evidence |
+|---|---|---|---|
+| D04-13, D04-14 | RETEST | Direct management-SVI ICMP retest remains pending; management SSH reached switches | SSH matrix; not equivalent to ICMP test |
+| D05-08 | OPEN | OPEN: BR-Staff direct local-gateway ping not supplied | Pending |
+| D05-09 | OPEN | PASS: both Guest leases and gateways verified | D13-19 through D13-22 |
+| D05-10 | OPEN | OPEN: direct DHCP excluded-address inspection not supplied | Pending |
+| D07-10 | FAIL | FAIL: automatic HQ primary recovery again unsuccessful | D13-09 |
+| D07-11 | FAIL | FAIL: automatic BR primary recovery again unsuccessful | D13-10 |
+| D10-21 | OPEN | PASS: HQ Guest renewal | D13-19 |
+| D10-22 | OPEN | PASS: BR Guest renewal | D13-20 |
+| D10-23 | OPEN | PASS: HQ ISP transit denial | D13-23, D13-25 |
+| D10-24 | OPEN | PASS: BR ISP transit denial | D13-24, D13-26 |
+| D11-21 through D11-24 | OPEN | PASS: direct inspection of both VTY ranges on all four devices | D13-27 through D13-30 |
+| D12-17 | OPEN | PASS: HQ-R1 settings verified privately; sanitized publishable evidence pending | D13-55 |
+| D12-25 through D12-28 | OPEN | PASS: idle logout and reauthentication observed; exact five-minute boundary still not measured | D13-56 through D13-59 |
+
+### Evidence Naming and Publication
+
+Keep actual file extensions and corrected capture suffixes; the
+links refer to intended Git repository paths. For the initial
+timestamped diagnostic screenshots, use these filenames previously
+assigned during the lab:
+
+| Original submitted filename | Repository filename |
+|---|---|
+| image(20261228-092429).png | day13-br-failback-retest.png |
+| image(20261228-092446).png | day13-br-ospf-cost.png |
+| image(20261228-092615).png | day13-hq-ospf-cost.png |
+| image(20261228-092643).png | day13-hq-route-retest.png |
+| image(20261228-092857).png | day13-hq-manual-failback.png |
+| image(20261228-092911).png | day13-br-manual-failback.png |
+
+The two dedicated immediate post-manual recovery captures were
+not separately supplied; the result table cites later successful
+ICMP evidence. Before publication, replace the credential-bearing
+console configuration capture with a clean
+`day13-hq-console-config-clean.png`. Do not stage the unsafe
+original `day13-hq-console-config.webp`. The missing BR-Staff
+to BR-R1 test should be captured as
+`day13-br-staff-ssh-retest.png` and its status updated only after
+verification. This archive contains documentation only, not evidence
+images or the Packet Tracer project.
+
+### Summary
+
+| Part | Planned cases | Passed | Failed | Open |
+|---|---:|---:|---:|---:|
+| WAN and NAT/PAT integration | 18 | 16 | 2 | 0 |
+| DHCP and ACL regression | 8 | 8 | 0 | 0 |
+| Management security regression | 28 | 27 | 0 | 1 |
+| Console security | 5 | 5 | 0 | 0 |
+| Total Day 13 | 59 | 56 | 2 | 1 |
+
+Passes include observed console inactivity behavior (not precise
+threshold measurement) and later service recovery. Total numbered
+planned cases across Day 2-13: 223, including regression cases.
+The two failback failures refer to the same open incident
+(INC-002), not two distinct root causes. Manual restoration
+succeeded and normal WAN routing was re-established. One
+SSH destination remains untested. The Day 13 lab result is not
+a claim of complete final validation.
+
+No permanent configuration change was required by the Day 13
+tests. Both links were observed restored; final write-memory
+and .pkt persistence are still to be verified. Credential-safe
+publication, outstanding prior cases, DNS, isolated BPDU Guard,
+RSA modulus, exact timeout behavior and any further required
+end-to-end verification remain follow-up tasks.
