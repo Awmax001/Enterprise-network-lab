@@ -44,14 +44,17 @@ ip dhcp excluded-address 10.10.20.1 10.10.20.99
 ip dhcp excluded-address 10.10.20.200 10.10.20.254
 
 ! Day 5 - Local DHCP pools for staff and guests
+! Day 14 - Advertise the simulated DNS server in both pools
 ip dhcp pool HQ-STAFF
  network 10.10.10.0 255.255.255.0
  default-router 10.10.10.1
+ dns-server 198.51.100.10
 exit
 
 ip dhcp pool HQ-GUEST
  network 10.10.20.0 255.255.255.0
  default-router 10.10.20.1
+ dns-server 198.51.100.10
 exit
 
 ! ========================================

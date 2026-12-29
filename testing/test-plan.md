@@ -43,6 +43,8 @@ and SSH remote management.
 | OPEN | Verification is pending |
 | RETEST | Additional verification is required |
 | N/A | Test case is not applicable |
+| INCONCLUSIVE | Test attempted; evidence does not isolate the expected mechanism |
+| REPORTED | Lab owner reported completion; independent evidence not reviewed |
 
 ## 5. Day 1 - Network Design Review
 
@@ -757,7 +759,92 @@ threshold and remaining prior direct checks require separate
 validation. See [INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md)
 and [Network Test Results](test-results.md#day-13---integration-and-security-regression).
 
-## 18. Test Coverage Summary
+## 18. Day 14 - DNS, Final Verification and Handoff
+
+### Scope
+
+Close previously open ICMP/DHCP/SSH evidence gaps; enable DNS on
+PUBLIC-SERVER and advertise DNS through all four DHCP pools. Verify
+client name resolution and HTTP, attempt isolated BPDU Guard
+enforcement, and check final device configuration and routing.
+Do not claim full automatic failback or BPDU Guard enforcement
+without direct supporting evidence.
+
+### Test Cases
+
+| Test ID | Part | Device | Verification | Expected result |
+|---|---|---|---|---|
+| D14-01 | Prior-case retests | HQ-Admin | Ping local management SVI 10.10.99.2 | 4/4 replies |
+| D14-02 | Prior-case retests | BR-Admin | Ping local management SVI 10.20.99.2 | 4/4 replies |
+| D14-03 | Prior-case retests | BR-Staff | Ping local gateway 10.20.10.1 | 4/4 replies |
+| D14-04 | Prior-case retests | HQ-R1 | DHCP exclusions and bindings | Exclude .1–99 and .200–254 in VLAN 10/20; leases in .100–199 |
+| D14-05 | Prior-case retests | BR-R1 | DHCP exclusions and bindings | Exclude .1–99 and .200–254 in VLAN 10/20; leases in .100–199 |
+| D14-06 | Prior-case retests | BR-Staff | SSH to BR-R1 10.20.99.1 | Unauthorized SSH denied |
+| D14-07 | Prior-case retests | HQ-R1 | Clean console configuration evidence | login local; exec-timeout 5 0; logging synchronous |
+| D14-08 | DNS and HTTP | PUBLIC-SERVER | DNS A record | www.enterprise.test resolves to 198.51.100.10 |
+| D14-09 | DNS and HTTP | HQ-Staff | DHCP renewal, nslookup and FQDN ping | 10.10.10.100/24, gateway 10.10.10.1, DNS 198.51.100.10; resolution and 4/4 ICMP |
+| D14-10 | DNS and HTTP | HQ-Guest | DHCP renewal, nslookup and FQDN ping | 10.10.20.100/24, gateway 10.10.20.1, DNS 198.51.100.10; resolution and 4/4 ICMP |
+| D14-11 | DNS and HTTP | BR-Staff | DHCP renewal, nslookup and FQDN ping | 10.20.10.100/24, gateway 10.20.10.1, DNS 198.51.100.10; resolution and 4/4 ICMP |
+| D14-12 | DNS and HTTP | BR-Guest | DHCP renewal, nslookup and FQDN ping | 10.20.20.100/24, gateway 10.20.20.1, DNS 198.51.100.10; resolution and 4/4 ICMP |
+| D14-13 | DNS and HTTP | HQ-Staff | HTTP by DNS name | Load http://www.enterprise.test |
+| D14-14 | DNS and HTTP | HQ-Guest | HTTP by DNS name | Load http://www.enterprise.test |
+| D14-15 | DNS and HTTP | BR-Staff | HTTP by DNS name | Load http://www.enterprise.test |
+| D14-16 | DNS and HTTP | BR-Guest | HTTP by DNS name | Load http://www.enterprise.test |
+| D14-17 | BPDU Guard | HQ-SW1 Fa0/9 | Inspect access-port configuration | PortFast and BPDU Guard enabled |
+| D14-18 | BPDU Guard | HQ-SW1 Fa0/9 | Controlled unauthorized-switch test | BPDU Guard event or err-disabled state |
+| D14-19 | BPDU Guard | HQ-SW1 Fa0/9 | Restore original Guest access port | Port connected after recovery |
+| D14-20 | BPDU Guard | HQ-Guest | Local gateway and FQDN connectivity | 4/4 to 10.10.20.1 and www.enterprise.test |
+| D14-21 | BPDU Guard | BR-SW1 Fa0/9 | Inspect access-port configuration | PortFast and BPDU Guard enabled |
+| D14-22 | BPDU Guard | BR-SW1 Fa0/9 | Controlled unauthorized-switch test | BPDU Guard event or err-disabled state |
+| D14-23 | BPDU Guard | BR-SW1 Fa0/9 | Restore original Guest access port | Port connected after recovery |
+| D14-24 | BPDU Guard | BR-Guest | Local gateway and FQDN connectivity | 4/4 to 10.20.20.1 and www.enterprise.test |
+| D14-25 | Final configuration and persistence | HQ-R1 | Initial final routing check | Both FULL; remote LAN routes metric 11 via 10.255.0.2/S0/0/0; intended default |
+| D14-26 | Final configuration and persistence | BR-R1 | Initial final routing check | Both FULL; remote LAN routes metric 11 via 10.255.0.1/S0/0/0; intended default |
+| D14-27 | Final configuration and persistence | HQ-R1 | show ip interface brief | Operational router subinterfaces and WAN; HQ ISP up/up |
+| D14-28 | Final configuration and persistence | BR-R1 | show ip interface brief | Operational router subinterfaces and WAN; HQ ISP up/up |
+| D14-29 | Final configuration and persistence | HQ-R1 | DHCP pool configuration and bindings | Both pools have correct gateways, DNS 198.51.100.10 and valid leases |
+| D14-30 | Final configuration and persistence | BR-R1 | DHCP pool configuration and bindings | Both pools have correct gateways, DNS 198.51.100.10 and valid leases |
+| D14-31 | Final configuration and persistence | HQ-SW1 | VLAN and trunk | Fa0/1 VLAN10, Fa0/9 VLAN20, Fa0/17 VLAN99; Gi0/1 trunk native 999; allow 10,20,99,999 |
+| D14-32 | Final configuration and persistence | BR-SW1 | VLAN and trunk | Fa0/1 VLAN10, Fa0/9 VLAN20, Fa0/17 VLAN99; Gi0/1 trunk native 999; allow 10,20,99,999 |
+| D14-33 | Final configuration and persistence | HQ-SW1 | Switch port status | Four active links; 22 unused ports disabled in VLAN999 |
+| D14-34 | Final configuration and persistence | BR-SW1 | Switch port status | Four active links; 22 unused ports disabled in VLAN999 |
+| D14-35 | Final configuration and persistence | HQ-SW1 | Port security and sticky MAC table | Max/current 1 each; restrict; three authorized sticky entries |
+| D14-36 | Final configuration and persistence | BR-SW1 | Port security and sticky MAC table | Max/current 1 each; restrict; three authorized sticky entries |
+| D14-37 | Final configuration and persistence | HQ-R1 | OSPF serial interface costs | Primary 10, backup 100; both up/up and adjacent |
+| D14-38 | Final configuration and persistence | BR-R1 | OSPF serial interface costs | Primary 10, backup 100; both up/up and adjacent |
+| D14-39 | Final configuration and persistence | HQ-R1 | Routing retest after manual mitigation | Both FULL and primary next hop 10.255.0.2; intended default |
+| D14-40 | Final configuration and persistence | BR-R1 | Routing retest after manual mitigation | Both FULL and primary next hop 10.255.0.1; intended default |
+| D14-41 | Final configuration and persistence | HQ-R1 | write memory | [OK] after final verification |
+| D14-42 | Final configuration and persistence | BR-R1 | write memory | [OK] after final verification |
+| D14-43 | Final configuration and persistence | HQ-SW1 | write memory | [OK] after final verification |
+| D14-44 | Final configuration and persistence | BR-SW1 | write memory | [OK] after final verification |
+| D14-45 | Final configuration and persistence | Packet Tracer | Final topology and .pkt save | No temporary test switch; intended links connected; project saved |
+
+### Method and evidence
+
+- Store captures under `testing/evidence/Week 2/Day14/` with
+  canonical names listed in the results. Preserve the original BR
+  routing failure image and the subsequent retest.
+- Only DNS settings were added permanently on Day 14: one server
+  A record and DNS option on four router DHCP pools. Do not
+  alter ACL/NAT/OSPF policies or sticky MAC addresses to force passes.
+- BPDU Guard: on an isolated test connection, inspect the access
+  port before testing, look for a BPDU-specific event or err-disabled
+  state, remove the test link, reconnect the original client, and
+  verify recovery. Lack of direct evidence is INCONCLUSIVE or OPEN.
+- If both links are FULL but an incorrect next hop persists,
+  document INC-002, verify costs, use the previously validated
+  manual mitigation in this lab, and verify both adjacencies and
+  primary routes after restoring the backup. Never save a temporary
+  shutdown as the baseline.
+- Save only after verification. Owner-reported saves and topology
+  are not independently verified until the five captures and
+  actual .pkt are reviewed. The Day 14 overlay contains documents
+  and templates, not those images or .pkt.
+- Keep credential-bearing captures out of Git, rotate exposed/reused
+  secrets, and use the clean Day 14 console screenshot instead.
+
+## 19. Test Coverage Summary
 
 | Phase | Test Cases |
 |---|---|
@@ -774,9 +861,10 @@ and [Network Test Results](test-results.md#day-13---integration-and-security-reg
 | Day 11 - SSH Remote Management | 24 |
 | Day 12 - Network Security Hardening | 28 |
 | Day 13 - Integration and Security Regression | 59 |
-| Total Numbered Test Cases | 223 |
+| Day 14 - DNS, Final Verification and Handoff | 45 |
+| Total Numbered Test Cases | 268 |
 
-## 19. Test Evidence Management
+## 20. Test Evidence Management
 
 Screenshots are stored in `testing/evidence/` and organized by week and day.
 
@@ -790,22 +878,20 @@ Actual results and test execution status are recorded in:
 
 [Network Test Results](test-results.md)
 
-## 20. Future Test Coverage
+## 21. Remaining Verification
 
-- Resolve INC-002 and independently verify automatic primary recovery
-  in both directions. The Day 13 retest reproduced the failure; manual
-  path restoration passed.
-- Complete BR-Staff SSH denial to BR-R1 (10.20.99.1), D13-45.
-- Retake the HQ-R1 console configuration screenshot with all credential
-  text excluded; the submitted private capture is not suitable for GitHub.
-- Retest Day 4 management-SVI ICMP checks and Day 5 BR-Staff gateway
-  connectivity and DHCP excluded-address configuration.
-- Verify DNS server service and DHCP DNS settings if name resolution
-  is added to the lab.
-- Capture a direct BR-Staff NAT translation during backup-WAN use if
-  per-host PAT evidence is needed; BR-Staff reachability and BR-Guest
-  direct PAT translation were verified on Day 13.
-- Verify RSA modulus, SSH idle timeout behavior, actual five-minute
-  expiration boundary, and BPDU Guard enforcement separately.
-- Complete any required final end-to-end connectivity, HTTP and
-  security regression checks and configuration persistence verification.
+- INC-002 remains OPEN: Day 14 reproduced the Branch wrong-next-hop
+  state; latest routing tables passed after manual mitigation. An
+  independent automatic failback test, measured convergence, and
+  root-cause analysis are still needed.
+- HQ BPDU Guard enforcement INCONCLUSIVE; direct Branch
+  configuration, enforcement and Part 3 recovery OPEN. Test separately
+  without weakening port security. Guest connectivity alone is not proof.
+- RSA modulus, measured SSH idle behavior, and exact console timeout
+  boundary remain unverified.
+- Optional: direct BR-Staff PAT translation while on backup WAN.
+- Review the four save captures, final topology image, and actual
+  saved Packet Tracer file; confirm configuration persistence without
+  overwriting working state or claiming automatic recovery.
+- Credential-safe publication: use Day 14 clean console evidence;
+  exclude the unsafe Day 13 original and rotate any exposed credentials.

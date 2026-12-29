@@ -67,7 +67,7 @@ HQ-SW1 and BR-SW1.
 | Gi0/1 | Trunk | 10,20,99,999 | Router uplink |
 | Gi0/2 | Access | 999 | Unused and disabled |
 
-The above assignments reflect the Day 12 hardened state. Earlier
+The above assignments reflect the Day 12 hardened state, reconfirmed on Day 14. Earlier
 Staff/Guest access ranges were initial allocations, not the current
 enabled-port inventory. There are 22 disabled ports per switch.
 
@@ -160,8 +160,7 @@ enforcement are tracked separately in the test log.
 Management devices use static IPv4 addresses
 to maintain consistent administration access.
 
-SSH and management access restrictions
-will be implemented in a later phase.
+SSH-only VTY access and the Admin source ACL were implemented in Day 11 and tested across Days 13–14.
 
 ## 7. Inter-VLAN Routing
 
@@ -212,8 +211,7 @@ without a Layer 3 IP address.
 
 Inter-VLAN routing is operational at both sites.
 
-Guest access restrictions will be introduced
-during the ACL implementation phase.
+Guest access restrictions were implemented in Day 10 and tested again in Day 13.
 
 ## 8. DHCP Configuration
 
@@ -233,6 +231,8 @@ client VLANs.
 | HQ-R1 | HQ-GUEST | 10.10.20.0/24 | 10.10.20.1 |
 | BR-R1 | BR-STAFF | 10.20.10.0/24 | 10.20.10.1 |
 | BR-R1 | BR-GUEST | 10.20.20.0/24 | 10.20.20.1 |
+
+All four pools advertise DNS server `198.51.100.10` (Day 14).
 
 ### Designed Address Allocation
 
@@ -279,9 +279,7 @@ Client commands:
 Automatic IPv4 address allocation has been
 verified for all four DHCP pools.
 
-Remaining client-side connectivity checks
-and live DHCP exclusion verification are
-tracked in the test results.
+Day 14 directly verified all exclusion ranges, four bindings, and four DHCP pool DNS options. All four clients resolved and pinged the server by FQDN. See Day 14 results.
 
 ## 9. WAN Connectivity
 
@@ -395,7 +393,7 @@ in OSPF neighbor establishment.
 - Primary path selection verified.
 - Automatic WAN failover verified.
 - Manual primary path recovery verified.
-- Automatic primary path recovery failed again on Day 13; manual recovery passed. INC-002 remains OPEN.
+- Automatic primary path recovery failed again on Day 13; Day 14 reproduced an unexpected BR backup next hop. Manual restoration passed; INC-002 remains OPEN.
 
 See [Troubleshooting Incident INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).
 
@@ -412,7 +410,7 @@ See [Troubleshooting Incident INC-002](../troubleshooting/INC-002-ospf-primary-r
 
 PUBLIC-SERVER uses a static IPv4 configuration with default gateway
 `198.51.100.1` and DNS server address `198.51.100.10`.
-DNS service operation has not yet been tested.
+Day 14 verified its DNS A record and all four Staff/Guest client queries. See [PUBLIC-SERVER setup](PUBLIC-SERVER.md).
 
 The simulated ISP and public server use documentation address ranges.
 They do not provide access to the real Internet.
@@ -456,7 +454,7 @@ static default route is required on BR-R1.
   It was subsequently verified by successful HQ-Staff and BR-Staff HTTP
   tests on Day 9.
 - NAT/PAT was implemented and LAN-client connectivity was verified on
-  Day 9. DNS service verification remains pending.
+  Day 9. Day 14 subsequently verified DNS and HTTP by name from all four clients.
 
 See the [Day 8 Test Results](../testing/test-results.md#day-8---isp-connectivity-and-default-routing)
 for supporting evidence.
@@ -637,7 +635,7 @@ BR-R1:
 - Pre-ACL baseline captures were not supplied; no baseline is fabricated.
 - DHCP renewal and explicit ISP transit deny functional tests were OPEN at the Day 10 baseline; both sites passed the Day 13 regression.
 - This is routed IPv4 isolation, not stateful firewalling or Layer 2
-  client isolation within the same VLAN; SSH authorization is a later stage.
+  client isolation within the same VLAN; SSH authorization is documented separately below.
 
 See [Day 10 Test Results](../testing/test-results.md#day-10---extended-acl-and-guest-network-isolation)
 for observed evidence.
@@ -748,7 +746,7 @@ Counters are cumulative snapshots and are not counts of SSH sessions.
   Day 13 verified both VTY ranges on all four devices.
 - All eight Admin SSH sessions passed again on Day 13. Seven of
   eight Staff and all eight Guest SSH destinations were verified
-  denied; BR-Staff to BR-R1 remains OPEN.
+  denied; the eighth Staff target (BR-Staff to BR-R1) passed the negative retest on Day 14.
 - RSA modulus and measured SSH idle timeout remain additional checks.
 
 See [Day 11 Test Results](../testing/test-results.md#day-11---ssh-remote-management)
@@ -801,7 +799,7 @@ change control and revalidation.
 All four enterprise devices reported the new SSH parameters.
 The Day 11 ACL 15 and SSH-only VTY policy are retained; full direct
 VTY review and authorized SSH regression subsequently passed in Day 13;
-one Staff negative destination remains pending.
+the one remaining Staff negative destination was verified denied on Day 14.
 
 Incremental management policy (already implemented in the lab):
 
@@ -827,8 +825,7 @@ On Day 12, console line configuration was captured on BR-R1 and
 both switches; all four console logins succeeded. Day 13 subsequently
 verified the HQ-R1 line configuration and observed idle expiration
 and reauthentication on all four devices. The exact expiration
-instant was not measured. Retake the HQ-R1 configuration evidence
-without any possible credential text before publishing it.
+instant was not measured. Day 14 provided a clean HQ-R1 console capture; exclude the credential-bearing Day 13 original.
 
 ### Verification Commands
 
@@ -883,6 +880,29 @@ Do not commit screenshots containing credential text, hashes
 or private keys. Verify both WAN links are operational before
 saving the simulated devices and project file.
 
+## Day 14 - DNS and Final Verification
+
+The Day 13 section is a historical snapshot. Day 14 closes the
+missing management ICMP, BR-Staff gateway, exclusions and SSH
+destination checks and supplies clean HQ console evidence.
+DNS service and the four DHCP DNS options are the only permanent
+Day 14 changes. The simulated HTTP service is accessible by name
+from both Staff and both Guest PCs. Configuration inspection
+confirms the intended final VLAN, trunk, ports, sticky restrict
+policy, router interfaces and DHCP settings at both sites.
+
+HQ Fa0/9 BPDU Guard is configured, but the attempted violation was
+INCONCLUSIVE (notconnect without a BPDU-specific event).
+The Branch test was deferred. Do not claim enforcement.
+BR-R1 again selected the backup despite FULL adjacencies; the
+latest post-mitigation routes use primary on both sites. INC-002
+remains OPEN with root cause unconfirmed. Four device saves and
+final topology are owner-reported, not independently reviewed.
+
+- [Day 14 results](../testing/test-results.md#day-14---dns-final-verification-and-handoff)
+- [PUBLIC-SERVER setup](PUBLIC-SERVER.md)
+- [INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md)
+
 ## 17. Implementation Progress
 
 | Feature | Status |
@@ -892,7 +912,7 @@ saving the simulated devices and project file.
 | IEEE 802.1Q Trunking | Implemented |
 | Management SVI | Implemented |
 | PortFast | Configured |
-| BPDU Guard | Configured |
+| BPDU Guard | Intended on active ports; HQ Fa0/9 confirmed, enforcement INCONCLUSIVE; BR Part 3 evidence OPEN |
 | Port Security | Verified on active ports; Guest restrict enforcement tested (Day 12) |
 | Unused Port Shutdown | Verified (22 per switch; VLAN 999) |
 | Router-on-a-Stick | Implemented |
@@ -902,32 +922,33 @@ saving the simulated devices and project file.
 | Backup WAN Connectivity | Verified |
 | OSPF Dynamic Routing | Verified |
 | Automatic WAN Failover | Verified |
-| Automatic Primary Path Recovery | FAIL again (Day 13; INC-002 OPEN, manually mitigated) |
-| Manual Primary Path Recovery | Verified again (Day 13) |
+| Automatic Primary Path Recovery | FAIL on Day 13; unexpected BR backup route reproduced Day 14 (INC-002 OPEN) |
+| Manual Primary Path Recovery | Day 14 latest primary next hops and both FULL verified |
 | ISP Connectivity | Verified (Day 8) |
 | Static Default Routing | Verified |
 | OSPF Default Route Advertisement | Verified |
 | Public Server IPv4 Configuration | Verified |
 | Public Server HTTP Service | Verified (Day 9 retest) |
-| Public Server DNS Service | Pending |
+| Public Server DNS Service | A record and 4/4 clients verified Day 14 |
 | NAT/PAT | Verified in normal operation (Day 9) |
 | HQ and BR Staff/Guest ICMP to Public Server | Verified |
-| HQ and BR Staff HTTP to Public Server | Verified |
+| HQ and BR Staff HTTP to Public Server | Verified; all four Staff/Guest HTTP by name on Day 14 |
 | NAT/PAT over Backup WAN | BR Staff/Guest reachability verified; direct BR-Guest translation captured (Day 13) |
 | Guest Access Control | Verified for tested routed Staff/Management isolation (Day 10) |
 | Guest ICMP and HTTP to Public Server | Verified |
 | Guest DHCP Renewal after ACL | Verified both sites (Day 13) |
 | Guest ISP Transit Deny Functional Test | Verified both sites (Day 13) |
 | SSH Remote Management | All eight authorized sessions verified again (Day 13) |
-| Staff SSH Restrictions | Day 13: 7/8 verified denied; BR-Staff to BR-R1 OPEN |
+| Staff SSH Restrictions | 8/8 tested destinations denied across Days 13–14 |
 | Guest SSH Restrictions | All 8 tested destinations denied (Day 13) |
 | Telnet Interactive Session Restrictions | Verified (Day 11) |
 | VTY Configuration Review | Verified both VTY ranges on all four devices (Day 13) |
 | SSH Authentication Hardening | Verified configured values (60 seconds; 2 retries) |
 | Console Local Authentication | Verified login on all four devices |
-| Console Line Configuration | Verified on all four devices; safe HQ-R1 screenshot pending |
+| Console Line Configuration | Verified on all four devices; clean HQ-R1 evidence reviewed Day 14 |
 | Console Idle Timeout Behavior | Verified idle logout/relogin; exact five-minute expiration not measured |
-| Final Security Testing | Partial; see Day 13 OPEN and earlier integration gaps |
+| Final Security Testing | Partial: BPDU enforcement, RSA modulus and exact timeout behavior unresolved |
+| Final Configuration Persistence | Owner-reported completed; five handoff captures not reviewed |
 
 ## 18. Configuration Management
 

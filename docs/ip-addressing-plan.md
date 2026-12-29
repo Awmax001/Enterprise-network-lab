@@ -61,6 +61,10 @@ while the third octet identifies the VLAN.
 
 Management devices use static IP addresses.
 
+All four DHCP pools exclude .1–.99 and .200–.254 and advertise
+DNS server 198.51.100.10. Day 14 verified the four automatic client
+leases at .100 in VLANs 10 and 20 at both sites.
+
 ## 7. Public Server Network
 
 | Device | Interface | IP Address |
@@ -71,6 +75,10 @@ Management devices use static IP addresses.
 Public Server Default Gateway: 198.51.100.1
 
 DNS Server: 198.51.100.10
+
+DNS A record: `www.enterprise.test` → `198.51.100.10` (Day 14).
+HTTP validation URL: `http://www.enterprise.test`.
+See [PUBLIC-SERVER setup](../configs/PUBLIC-SERVER.md).
 
 The 198.51.100.0/24 and 203.0.113.0/24 networks
 are documentation address ranges used for simulation.

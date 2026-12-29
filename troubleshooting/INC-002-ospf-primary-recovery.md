@@ -9,7 +9,7 @@
 | Affected Devices | HQ-R1, BR-R1 |
 | Protocol | OSPFv2 |
 | Severity | Medium |
-| Status | OPEN - Automatic failback failure reproduced on Day 13; manually mitigated |
+| Status | OPEN - Day 13 automatic failback failure; Day 14 BR route anomaly recurred; manually mitigated |
 | Environment | Cisco Packet Tracer |
 
 ## 1. Problem Description
@@ -219,3 +219,45 @@ was unsuccessful; it was not repeated as a Day 13 test.
   successful traffic, without shutting backup or resetting OSPF.
 
 See [Day 13 Test Results](../testing/test-results.md#day-13---integration-and-security-regression).
+
+## 13. Day 14 - Recurrence During Final Verification
+
+The Day 14 initial final routing review captured asymmetric path
+selection: HQ-R1 correctly selected primary for Branch LAN routes;
+BR-R1 selected backup for all HQ LAN routes and its OSPF default
+even though both neighbor pairs were FULL and internal metrics 11.
+This is consistent with the earlier incident, not proof of a cause
+or an independently timed automatic-failback event.
+
+| Observation | Initial final review | Latest retest |
+|---|---|---|
+| HQ remote LAN next hop | 10.255.0.2 / S0/0/0 | 10.255.0.2 / S0/0/0 |
+| BR remote LAN next hop | 10.255.0.5 / S0/0/1 | 10.255.0.1 / S0/0/0 |
+| BR O*E2 default | 10.255.0.5 / S0/0/1 | 10.255.0.1 / S0/0/0 |
+| HQ static ISP default | 203.0.113.1 | 203.0.113.1 |
+| Remote LAN metric | 11 | 11 |
+| OSPF neighbors | Both FULL on both routers | Both FULL on both routers |
+
+Both interface-cost captures confirm primary 10 / backup 100,
+Area 0, process 1 and point-to-point links with an adjacent
+neighbor. The lab used the previously validated manual workaround;
+the HQ cost capture shows the backup interface returned to UP/FULL.
+Latest routing tables confirm expected primary paths. An intermediate
+backup-down route screenshot and new post-mitigation end-host ping
+evidence were not provided. The user reported completing the final
+save/topology steps, which were not independently reviewed.
+
+### Day 14 evidence
+
+- [HQ initial route](../testing/evidence/Week%202/Day14/day14-hq-final-routing.png)
+- [BR initial wrong next hop](../testing/evidence/Week%202/Day14/day14-br-final-routing.png)
+- [HQ cost and backup return](../testing/evidence/Week%202/Day14/day14-hq-ospf-costs.png)
+- [BR verified costs](../testing/evidence/Week%202/Day14/day14-br-ospf-costs.png)
+- [HQ latest routes and adjacencies](../testing/evidence/Week%202/Day14/day14-hq-final-routing-retest.png)
+- [BR latest routes and adjacencies](../testing/evidence/Week%202/Day14/day14-br-final-routing-retest.png)
+
+**Disposition: OPEN — manual mitigation verified in routing tables;
+root cause unconfirmed.** Do not claim a permanent fix, simulator bug
+as fact, or a measured convergence guarantee. The section 12 closure
+criteria remain applicable. Preserve the failure and retest images,
+and leave both serial interfaces operational.

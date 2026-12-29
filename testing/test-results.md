@@ -1131,12 +1131,11 @@ assigned during the lab:
 The two dedicated immediate post-manual recovery captures were
 not separately supplied; the result table cites later successful
 ICMP evidence. Before publication, replace the credential-bearing
-console configuration capture with a clean
-`day13-hq-console-config-clean.png`. Do not stage the unsafe
-original `day13-hq-console-config.webp`. The missing BR-Staff
-to BR-R1 test should be captured as
-`day13-br-staff-ssh-retest.png` and its status updated only after
-verification. This archive contains documentation only, not evidence
+console configuration capture with the subsequently reviewed
+[clean Day 14 capture](evidence/Week%202/Day14/day14-hq-console-config-clean.png). Do not stage the unsafe
+original `day13-hq-console-config.webp`. The missing BR-Staff to BR-R1 test was subsequently verified
+in [Day 14](evidence/Week%202/Day14/day14-br-staff-ssh-retest.webp).
+The historical Day 13 row remains unchanged. This archive contains documentation only, not evidence
 images or the Packet Tracer project.
 
 ### Summary
@@ -1164,3 +1163,173 @@ and .pkt persistence are still to be verified. Credential-safe
 publication, outstanding prior cases, DNS, isolated BPDU Guard,
 RSA modulus, exact timeout behavior and any further required
 end-to-end verification remain follow-up tasks.
+
+
+## Day 14 - DNS, Final Verification and Handoff
+
+### Scope and recorded change
+
+Both DHCP exclusion configurations were checked. All four router
+DHCP pools now include `dns-server 198.51.100.10`, and PUBLIC-SERVER
+has the A record `www.enterprise.test -> 198.51.100.10`. All four
+Staff/Guest PCs received the expected DNS option and resolved,
+pinged and opened the simulated server by name. No permanent
+NAT, ACL, WAN cost or switch-policy change was required for this
+stage. Day 14 final routing checks reproduced INC-002 on BR-R1;
+the latest routing captures confirm recovery with both links FULL.
+
+### Test results
+
+| Test ID | Part | Device | Verification | Expected | Actual | Status | Evidence |
+|---|---|---|---|---|---|---|---|
+| D14-01 | Prior-case retests | HQ-Admin | Ping local management SVI 10.10.99.2 | 4/4 replies | 4/4, 0% loss | PASS | [day14-hq-admin-svi.webp](evidence/Week%202/Day14/day14-hq-admin-svi.webp) |
+| D14-02 | Prior-case retests | BR-Admin | Ping local management SVI 10.20.99.2 | 4/4 replies | Initial 3/4 (25% loss); retest 4/4, 0% loss | PASS | [day14-br-admin-svi.png](evidence/Week%202/Day14/day14-br-admin-svi.png) |
+| D14-03 | Prior-case retests | BR-Staff | Ping local gateway 10.20.10.1 | 4/4 replies | 4/4, 0% loss | PASS | [day14-br-staff-gateway.webp](evidence/Week%202/Day14/day14-br-staff-gateway.webp) |
+| D14-04 | Prior-case retests | HQ-R1 | DHCP exclusions and bindings | Exclude .1–99 and .200–254 in VLAN 10/20; leases in .100–199 | All four exclusion lines present; automatic leases 10.10.10.100 and 10.10.20.100 | PASS | [day14-hq-dhcp-exclusions.png](evidence/Week%202/Day14/day14-hq-dhcp-exclusions.png) |
+| D14-05 | Prior-case retests | BR-R1 | DHCP exclusions and bindings | Exclude .1–99 and .200–254 in VLAN 10/20; leases in .100–199 | All four exclusion lines present; automatic leases 10.20.10.100 and 10.20.20.100 | PASS | [day14-br-dhcp-exclusions.png](evidence/Week%202/Day14/day14-br-dhcp-exclusions.png) |
+| D14-06 | Prior-case retests | BR-Staff | SSH to BR-R1 10.20.99.1 | Unauthorized SSH denied | Connection refused by remote host twice | PASS | [day14-br-staff-ssh-retest.webp](evidence/Week%202/Day14/day14-br-staff-ssh-retest.webp) |
+| D14-07 | Prior-case retests | HQ-R1 | Clean console configuration evidence | login local; exec-timeout 5 0; logging synchronous | All three visible; no credential entered in visible Username field | PASS | [day14-hq-console-config-clean.png](evidence/Week%202/Day14/day14-hq-console-config-clean.png) |
+| D14-08 | DNS and HTTP | PUBLIC-SERVER | DNS A record | www.enterprise.test resolves to 198.51.100.10 | A record visible; successful client resolution independently confirms service | PASS | [day14-dns-server-config.webp](evidence/Week%202/Day14/day14-dns-server-config.webp) |
+| D14-09 | DNS and HTTP | HQ-Staff | DHCP renewal, nslookup and FQDN ping | 10.10.10.100/24, gateway 10.10.10.1, DNS 198.51.100.10; resolution and 4/4 ICMP | Correct IP, mask, gateway and DNS; name resolves to 198.51.100.10; 4/4 replies. Initial lookup timed out; subsequent lookups passed. | PASS | [day14-hq-staff-dns.png](evidence/Week%202/Day14/day14-hq-staff-dns.png) |
+| D14-10 | DNS and HTTP | HQ-Guest | DHCP renewal, nslookup and FQDN ping | 10.10.20.100/24, gateway 10.10.20.1, DNS 198.51.100.10; resolution and 4/4 ICMP | Correct IP, mask, gateway and DNS; name resolves to 198.51.100.10; 4/4 replies. | PASS | [day14-hq-guest-dns.png](evidence/Week%202/Day14/day14-hq-guest-dns.png) |
+| D14-11 | DNS and HTTP | BR-Staff | DHCP renewal, nslookup and FQDN ping | 10.20.10.100/24, gateway 10.20.10.1, DNS 198.51.100.10; resolution and 4/4 ICMP | Correct IP, mask, gateway and DNS; name resolves to 198.51.100.10; 4/4 replies. | PASS | [day14-br-staff-dns.png](evidence/Week%202/Day14/day14-br-staff-dns.png) |
+| D14-12 | DNS and HTTP | BR-Guest | DHCP renewal, nslookup and FQDN ping | 10.20.20.100/24, gateway 10.20.20.1, DNS 198.51.100.10; resolution and 4/4 ICMP | Correct IP, mask, gateway and DNS; name resolves to 198.51.100.10; 4/4 replies. | PASS | [day14-br-guest-dns.png](evidence/Week%202/Day14/day14-br-guest-dns.png) |
+| D14-13 | DNS and HTTP | HQ-Staff | HTTP by DNS name | Load http://www.enterprise.test | Default Cisco Packet Tracer HTTP page rendered at requested URL | PASS | [day14-hq-staff-http-dns.webp](evidence/Week%202/Day14/day14-hq-staff-http-dns.webp) |
+| D14-14 | DNS and HTTP | HQ-Guest | HTTP by DNS name | Load http://www.enterprise.test | Default Cisco Packet Tracer HTTP page rendered at requested URL | PASS | [day14-hq-guest-http-dns.webp](evidence/Week%202/Day14/day14-hq-guest-http-dns.webp) |
+| D14-15 | DNS and HTTP | BR-Staff | HTTP by DNS name | Load http://www.enterprise.test | Default Cisco Packet Tracer HTTP page rendered at requested URL | PASS | [day14-br-staff-http-dns.webp](evidence/Week%202/Day14/day14-br-staff-http-dns.webp) |
+| D14-16 | DNS and HTTP | BR-Guest | HTTP by DNS name | Load http://www.enterprise.test | Default Cisco Packet Tracer HTTP page rendered at requested URL | PASS | [day14-br-guest-http-dns.webp](evidence/Week%202/Day14/day14-br-guest-http-dns.webp) |
+| D14-17 | BPDU Guard | HQ-SW1 Fa0/9 | Inspect access-port configuration | PortFast and BPDU Guard enabled | Both commands present; sticky restrict also configured | PASS | [day14-hq-bpduguard-config.png](evidence/Week%202/Day14/day14-hq-bpduguard-config.png) |
+| D14-18 | BPDU Guard | HQ-SW1 Fa0/9 | Controlled unauthorized-switch test | BPDU Guard event or err-disabled state | notconnect; interface down/down (disabled); no BPDU-specific log captured | INCONCLUSIVE | [day14-hq-bpduguard-violation.png](evidence/Week%202/Day14/day14-hq-bpduguard-violation.png) |
+| D14-19 | BPDU Guard | HQ-SW1 Fa0/9 | Restore original Guest access port | Port connected after recovery | shutdown/no shutdown; Fa0/9 connected; VLAN 20 | PASS | [day14-hq-bpduguard-recovery.png](evidence/Week%202/Day14/day14-hq-bpduguard-recovery.png) |
+| D14-20 | BPDU Guard | HQ-Guest | Local gateway and FQDN connectivity | 4/4 to 10.10.20.1 and www.enterprise.test | 4/4 both; 0% loss; correct IP/DNS visible; earlier DHCP request failed | PASS | [day14-hq-guest-bpdu-recovery.png](evidence/Week%202/Day14/day14-hq-guest-bpdu-recovery.png) |
+| D14-21 | BPDU Guard | BR-SW1 Fa0/9 | Inspect access-port configuration | PortFast and BPDU Guard enabled | Direct Part 3 evidence not supplied; deferred by lab owner | OPEN | Not supplied (deferred) |
+| D14-22 | BPDU Guard | BR-SW1 Fa0/9 | Controlled unauthorized-switch test | BPDU Guard event or err-disabled state | Direct Part 3 evidence not supplied; deferred by lab owner | OPEN | Not supplied (deferred) |
+| D14-23 | BPDU Guard | BR-SW1 Fa0/9 | Restore original Guest access port | Port connected after recovery | Direct Part 3 evidence not supplied; deferred by lab owner | OPEN | Not supplied (deferred) |
+| D14-24 | BPDU Guard | BR-Guest | Local gateway and FQDN connectivity | 4/4 to 10.20.20.1 and www.enterprise.test | 4/4 both, 0% loss; does not demonstrate preceding BR BPDU Guard violation/recovery | PASS | [day14-br-guest-bpdu-recovery.png](evidence/Week%202/Day14/day14-br-guest-bpdu-recovery.png) |
+| D14-25 | Final configuration and persistence | HQ-R1 | Initial final routing check | Both FULL; remote LAN routes metric 11 via 10.255.0.2/S0/0/0; intended default | Two FULL adjacencies; all three BR LAN routes metric 11 via 10.255.0.2/S0/0/0; static ISP default 203.0.113.1 | PASS | [day14-hq-final-routing.png](evidence/Week%202/Day14/day14-hq-final-routing.png) |
+| D14-26 | Final configuration and persistence | BR-R1 | Initial final routing check | Both FULL; remote LAN routes metric 11 via 10.255.0.1/S0/0/0; intended default | Two FULL adjacencies; all three HQ LAN routes metric 11 and O*E2 default via backup 10.255.0.5/S0/0/1 | FAIL | [day14-br-final-routing.png](evidence/Week%202/Day14/day14-br-final-routing.png) |
+| D14-27 | Final configuration and persistence | HQ-R1 | show ip interface brief | Operational router subinterfaces and WAN; HQ ISP up/up | G0/0 and .10/.20/.99/.999, both serials up/up; correct addresses; HQ G0/1 up/up | PASS | [day14-hq-final-interfaces.png](evidence/Week%202/Day14/day14-hq-final-interfaces.png) |
+| D14-28 | Final configuration and persistence | BR-R1 | show ip interface brief | Operational router subinterfaces and WAN; HQ ISP up/up | G0/0 and .10/.20/.99/.999, both serials up/up; correct addresses; unused G0/1 administratively down | PASS | [day14-br-final-interfaces.png](evidence/Week%202/Day14/day14-br-final-interfaces.png) |
+| D14-29 | Final configuration and persistence | HQ-R1 | DHCP pool configuration and bindings | Both pools have correct gateways, DNS 198.51.100.10 and valid leases | Both pools show correct networks/gateways/DNS; leases 10.10.10.100 and 10.10.20.100 | PASS | [day14-hq-final-dhcp.png](evidence/Week%202/Day14/day14-hq-final-dhcp.png) |
+| D14-30 | Final configuration and persistence | BR-R1 | DHCP pool configuration and bindings | Both pools have correct gateways, DNS 198.51.100.10 and valid leases | Both pools show correct networks/gateways/DNS; leases 10.20.10.100 and 10.20.20.100 | PASS | [day14-br-final-dhcp.png](evidence/Week%202/Day14/day14-br-final-dhcp.png) |
+| D14-31 | Final configuration and persistence | HQ-SW1 | VLAN and trunk | Fa0/1 VLAN10, Fa0/9 VLAN20, Fa0/17 VLAN99; Gi0/1 trunk native 999; allow 10,20,99,999 | All expected VLANs/ports; Gi0/1 trunking and all four VLANs forwarding | PASS | [day14-hq-final-vlan-trunk.png](evidence/Week%202/Day14/day14-hq-final-vlan-trunk.png) |
+| D14-32 | Final configuration and persistence | BR-SW1 | VLAN and trunk | Fa0/1 VLAN10, Fa0/9 VLAN20, Fa0/17 VLAN99; Gi0/1 trunk native 999; allow 10,20,99,999 | All expected VLANs/ports; Gi0/1 trunking and all four VLANs forwarding | PASS | [day14-br-final-vlan-trunk.webp](evidence/Week%202/Day14/day14-br-final-vlan-trunk.webp) |
+| D14-33 | Final configuration and persistence | HQ-SW1 | Switch port status | Four active links; 22 unused ports disabled in VLAN999 | All four connected; all 22 unused disabled | PASS | [day14-hq-final-switch-status.png](evidence/Week%202/Day14/day14-hq-final-switch-status.png) |
+| D14-34 | Final configuration and persistence | BR-SW1 | Switch port status | Four active links; 22 unused ports disabled in VLAN999 | All four connected; all 22 unused disabled | PASS | [day14-br-final-switch-status.png](evidence/Week%202/Day14/day14-br-final-switch-status.png) |
+| D14-35 | Final configuration and persistence | HQ-SW1 | Port security and sticky MAC table | Max/current 1 each; restrict; three authorized sticky entries | All three active access ports max/current 1; restrict; original three sticky MACs; zero current violations | PASS | [day14-hq-final-port-security.png](evidence/Week%202/Day14/day14-hq-final-port-security.png) |
+| D14-36 | Final configuration and persistence | BR-SW1 | Port security and sticky MAC table | Max/current 1 each; restrict; three authorized sticky entries | All three active access ports max/current 1; restrict; original three sticky MACs; zero current violations | PASS | [day14-br-final-port-security.png](evidence/Week%202/Day14/day14-br-final-port-security.png) |
+| D14-37 | Final configuration and persistence | HQ-R1 | OSPF serial interface costs | Primary 10, backup 100; both up/up and adjacent | Both costs as designed; process 1 Area 0, both interfaces point-to-point and adjacent | PASS | [day14-hq-ospf-costs.png](evidence/Week%202/Day14/day14-hq-ospf-costs.png) |
+| D14-38 | Final configuration and persistence | BR-R1 | OSPF serial interface costs | Primary 10, backup 100; both up/up and adjacent | Both costs as designed; process 1 Area 0, both interfaces point-to-point and adjacent | PASS | [day14-br-ospf-costs.png](evidence/Week%202/Day14/day14-br-ospf-costs.png) |
+| D14-39 | Final configuration and persistence | HQ-R1 | Routing retest after manual mitigation | Both FULL and primary next hop 10.255.0.2; intended default | Both FULL; all remote LAN routes metric 11 through 10.255.0.2/S0/0/0; static default 203.0.113.1 | PASS | [day14-hq-final-routing-retest.png](evidence/Week%202/Day14/day14-hq-final-routing-retest.png) |
+| D14-40 | Final configuration and persistence | BR-R1 | Routing retest after manual mitigation | Both FULL and primary next hop 10.255.0.1; intended default | Both FULL; all remote LAN routes metric 11 through 10.255.0.1/S0/0/0; O*E2 default [110/1] via 10.255.0.1 | PASS | [day14-br-final-routing-retest.png](evidence/Week%202/Day14/day14-br-final-routing-retest.png) |
+| D14-41 | Final configuration and persistence | HQ-R1 | write memory | [OK] after final verification | Lab owner reported completion; save image not submitted for independent review | REPORTED | Expected: `day14-hq-r1-save.png` (owner-reported; not reviewed) |
+| D14-42 | Final configuration and persistence | BR-R1 | write memory | [OK] after final verification | Lab owner reported completion; save image not submitted for independent review | REPORTED | Expected: `day14-br-r1-save.png` (owner-reported; not reviewed) |
+| D14-43 | Final configuration and persistence | HQ-SW1 | write memory | [OK] after final verification | Lab owner reported completion; save image not submitted for independent review | REPORTED | Expected: `day14-hq-sw1-save.png` (owner-reported; not reviewed) |
+| D14-44 | Final configuration and persistence | BR-SW1 | write memory | [OK] after final verification | Lab owner reported completion; save image not submitted for independent review | REPORTED | Expected: `day14-br-sw1-save.png` (owner-reported; not reviewed) |
+| D14-45 | Final configuration and persistence | Packet Tracer | Final topology and .pkt save | No temporary test switch; intended links connected; project saved | Lab owner reported completion; final topology capture and .pkt bytes not supplied | REPORTED | Expected: `day14-final-topology.png` (owner-reported; not reviewed) |
+
+### Final addressing and services
+
+| Client | Lease /24 | Gateway | DNS | FQDN ping | HTTP by name |
+|---|---|---|---|---|---|---|
+| HQ-Staff | 10.10.10.100 | 10.10.10.1 | 198.51.100.10 | 4/4 | Loaded |
+| HQ-Guest | 10.10.20.100 | 10.10.20.1 | 198.51.100.10 | 4/4 | Loaded |
+| BR-Staff | 10.20.10.100 | 10.20.10.1 | 198.51.100.10 | 4/4 | Loaded |
+| BR-Guest | 10.20.20.100 | 10.20.20.1 | 198.51.100.10 | 4/4 | Loaded |
+
+HQ-Staff had an initial DNS timeout before successful retries.
+BR-Admin had an initial ICMP timeout before a 4/4 direct retest.
+Initial failure causes are unconfirmed. HTTP evidence shows the
+default simulated Cisco Packet Tracer page, not a custom web app.
+
+### Retest disposition
+
+Historical Day 2–13 rows remain unchanged; use this register as
+the latest disposition of their corresponding cases.
+
+| Earlier case | Day 14 current disposition | New case |
+|---|---|---|
+| D04-13, D04-14 | PASS: both local management-SVI ICMP tests now 4/4 on retest | D14-01–02 |
+| D05-08 | PASS: BR-Staff local gateway 4/4 | D14-03 |
+| D05-10 | PASS: both routers' DHCP exclusions directly inspected | D14-04–05 |
+| D13-45 | PASS: missing BR-Staff negative SSH target denied twice; all eight Staff and eight Guest negative destinations verified across Days 13–14 | D14-06 |
+| D12-17 / D13-55 | PASS: clean HQ console config evidence now reviewed | D14-07 |
+| D05-09 | PASS: both Guest IPv4/gateway/DNS configurations confirmed | D14-10, D14-12 |
+| D07-10/11; D13-09/10 | Automatic failback remains FAIL/OPEN incident; latest HQ primary state correct, BR wrong next hop reproduced; manual mitigation verified | D14-25–26, D14-39–40 |
+
+The Day 13 console privacy issue is resolved for the replacement
+capture, not necessarily for credentials that may have been exposed.
+Exclude the unsafe original and rotate any actual exposed/reused
+credentials before publication. Prior test results do not prove
+precise timeout thresholds or RSA modulus.
+
+### BPDU Guard disposition
+
+HQ Fa0/9 running configuration shows both PortFast and BPDU Guard.
+The attempted violation produced `notconnect` and down/down
+(disabled), not a conclusively BPDU-triggered err-disabled event.
+No BPDU-specific log was demonstrated; record INCONCLUSIVE rather
+than PASS or a confirmed mechanism failure. HQ Fa0/9 returned to
+connected after shutdown/no shutdown; each Guest PC reached its
+gateway and simulated public server by name (4/4). Branch Part 3
+direct switch configuration, test and recovery captures were deferred.
+Final switch checks confirm all links returned to their expected
+state, but are not proof that the Branch BPDU-specific test occurred.
+Do not conclude that the simulator itself is defective.
+
+### Final routing and known issue
+
+Both router interface-cost captures show primary 10 and backup 100.
+Initial HQ routes used 10.255.0.2/S0/0/0 correctly. Initial BR routes
+to all three HQ VLANs and OSPF default used 10.255.0.5/S0/0/1 despite
+FULL neighbors and metric 11 on internal routes. After manual
+mitigation, both neighbor pairs were FULL; HQ and BR remote LAN
+routes were via 10.255.0.2 and 10.255.0.1 respectively (S0/0/0,
+metric 11); BR O*E2 default was [110/1] via 10.255.0.1.
+The HQ capture includes the backup interface returning to UP/FULL.
+No separate synchronized intermediate capture or new post-mitigation
+endpoint ping was submitted. The incident remains OPEN, not a
+verified permanent fix. See [INC-002](../troubleshooting/INC-002-ospf-primary-recovery.md).
+
+### Evidence naming and persistence
+
+The table uses canonical repository filenames and the observed
+extensions. Keep one best capture for each filename: remove browser
+duplicate suffixes such as (1)/(2) after checking the actual bytes;
+do not change .webp into .png by renaming. The updated
+`day14-br-admin-svi.png` includes the successful second ping.
+Rename the three newly submitted timestamped files as follows:
+
+| Submitted filename | Canonical filename |
+|---|---|
+| image(20261229-155618).png | day14-br-ospf-costs.png |
+| image(20261229-155705).png | day14-hq-final-routing-retest.png |
+| image(20261229-155743).png | day14-br-final-routing-retest.png |
+
+Keep the original BR final-routing failure image as well as both
+successful routing retests. The owner reported that final saves and
+topology were completed. The four `write memory` screenshots,
+final topology and latest .pkt have not been supplied for review,
+so five cases are REPORTED, not PASS. This documentation overlay
+does not include images or the .pkt. Add the existing evidence
+and actual updated .pkt locally before committing, after privacy review.
+
+### Summary
+
+| Part | Numbered cases | PASS | FAIL | INCONCLUSIVE | OPEN | REPORTED |
+|---|---|---|---|---|---|---|
+| Prior-case retests | 7 | 7 | 0 | 0 | 0 | 0 |
+| DNS and HTTP | 9 | 9 | 0 | 0 | 0 | 0 |
+| BPDU Guard | 8 | 4 | 0 | 1 | 3 | 0 |
+| Final configuration and persistence | 21 | 15 | 1 | 0 | 0 | 5 |
+| Total Day 14 | 45 | 35 | 1 | 1 | 3 | 5 |
+
+The 45 numbered cases include the original routing failure and later
+passes, 3 deferred Branch-specific BPDU checks, and 5 owner-reported
+handoff/persistence checks. There are 37 reviewed outcomes (35 PASS,
+1 FAIL, 1 INCONCLUSIVE), 3 deferred, and 5 reported. These counts are
+not 45 unique requirements or a claim of production readiness.
+The planned Day 14 evidence list is 42 captures (37 reviewed,
+5 reported). Numbered Day 2–14 cases total 268 including regression
+and retests. The historical Day 13 failures and gaps remain visible
+as history; the Day 14 register records their latest disposition.
